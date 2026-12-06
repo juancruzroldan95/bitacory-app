@@ -3,6 +3,8 @@ import { useSearchParams } from "react-router";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
+import { loginDestination } from "@/utils/loginDestination";
+import { consumePendingLogin, markPendingLogin } from "@/utils/measurement";
 
 function GoogleIcon({ className }: { className?: string }) {
   return (
@@ -32,13 +34,16 @@ export function LoginForm() {
   const [searchParams] = useSearchParams();
   const [isLoading, setIsLoading] = useState(false);
 
-  const redirectTo = searchParams.get("redirectTo") || "/app";
+  const destination = loginDestination(searchParams.get("redirectTo"));
 
   const handleSignIn = async () => {
     try {
       setIsLoading(true);
+      markPendingLogin();
+      const redirectTo = `/auth/complete?${new URLSearchParams({ next: destination })}`;
       await signIn("google", { redirectTo });
     } catch (error) {
+      consumePendingLogin();
       console.error("Google sign-in error:", error);
       setIsLoading(false);
     }

@@ -306,5 +306,4 @@ export const NotesPage = () => {
   );
 }
 
-
-
+export default NotesPage;

@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router";
 import useAuth from "@/hooks/useAuth";
+import { publicMeta } from "@/utils/publicMeta";
 import { BitacoryLogo } from "@/components/brand/BitacoryLogo";
 import {
   Target,
@@ -54,6 +55,12 @@ const FAQ_LIST: FAQItem[] = [
 ];
 
 type ShowcaseTab = "goals" | "journal" | "companion";
+
+export const meta = () => publicMeta(
+  "/",
+  "Bitacory | Diario personal y compañero de reflexión",
+  "Escribí notas, conversá con IA y seguí tus objetivos en un espacio personal para reflexionar sobre tu bienestar.",
+);
 
 export const LandingPage = () => {
   const { isAuthenticated } = useAuth();
@@ -118,6 +125,7 @@ export const LandingPage = () => {
         <div className="mt-8 flex flex-col sm:flex-row items-center gap-3.5 w-full sm:w-auto">
           <Link
             to={ctaLink}
+            reloadDocument
             className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl bg-primary text-primary-foreground font-medium text-base hover:bg-primary/90 transition-all duration-200 shadow-xs hover:shadow-sm active:scale-[0.98] group"
           >
             <span>{isAuthenticated ? "Ir a mi espacio" : "Empezar gratis hoy"}</span>
@@ -692,6 +700,7 @@ export const LandingPage = () => {
           <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link
               to={ctaLink}
+              reloadDocument
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-xl bg-primary text-primary-foreground font-medium text-base hover:bg-primary/90 transition-all duration-200 shadow-xs hover:shadow-sm active:scale-[0.98] group"
             >
               <span>{isAuthenticated ? "Ir a mi espacio" : "Crear mi cuenta gratuita"}</span>
@@ -708,3 +717,5 @@ export const LandingPage = () => {
     </div>
   );
 };
+
+export default LandingPage;

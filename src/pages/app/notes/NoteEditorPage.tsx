@@ -332,5 +332,4 @@ export const NoteEditorPage = () => {
   );
 }
 
-
-
+export default NoteEditorPage;

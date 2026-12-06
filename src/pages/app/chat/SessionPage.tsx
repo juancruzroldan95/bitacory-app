@@ -10,5 +10,4 @@ export const SessionPage = () => {
   return <ChatView sessionId={sessionId as Id<"sessions">} />;
 }
 
-
-
+export default SessionPage;

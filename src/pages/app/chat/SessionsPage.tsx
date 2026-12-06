@@ -191,5 +191,4 @@ export const SessionsPage = () => {
   );
 }
 
-
-
+export default SessionsPage;
