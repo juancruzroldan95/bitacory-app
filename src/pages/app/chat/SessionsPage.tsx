@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
 import { toast } from "sonner";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, MessageCircle } from "lucide-react";
+import { AppPageBody, AppPageHeader } from "@/components/app/AppPage";
+import { CollectionEmpty, CollectionGrid, CollectionLoading, CollectionSearch } from "@/components/app/AppCollection";
 import { Button } from "@/components/ui/button";
 import { useSessions } from "@/hooks/useSessions";
 import { HomeComposer } from "@/components/chat/HomeComposer";
@@ -22,9 +23,9 @@ import type { Id } from "@/convex/_generated/dataModel";
 
 export const SessionsPage = () => {
   const { sessions, renameSession, deleteSession } = useSessions();
-  const navigate = useNavigate();
 
-  const [limit, setLimit] = useState(3);
+  const [limit, setLimit] = useState(6);
+  const [searchQuery, setSearchQuery] = useState("");
   const [bookmarkedSessions, setBookmarkedSessions] = useState<Record<string, boolean>>({});
   const [sessionToRename, setSessionToRename] = useState<{ id: Id<"sessions">; title: string } | null>(null);
   const [renameTitle, setRenameTitle] = useState("");
@@ -61,8 +62,7 @@ export const SessionsPage = () => {
     }
   };
 
-  const toggleBookmark = (sessionId: Id<"sessions">, e: React.MouseEvent) => {
-    e.stopPropagation();
+  const toggleBookmark = (sessionId: Id<"sessions">) => {
     setBookmarkedSessions((prev) => ({
       ...prev,
       [sessionId]: !prev[sessionId],
@@ -74,73 +74,79 @@ export const SessionsPage = () => {
     );
   };
 
+  const query = searchQuery.trim().toLowerCase();
+  const filteredSessions = sessions?.filter((session) =>
+    !query ||
+    session.title.toLowerCase().includes(query) ||
+    session.summary?.toLowerCase().includes(query) ||
+    session.themes?.some((theme) => theme.toLowerCase().includes(query)),
+  ) ?? [];
+
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain">
-      <div className="px-4 py-7 sm:px-6 md:py-12 max-w-[720px] mx-auto w-full space-y-8 md:space-y-10">
-        {/* Page Header Section */}
-        <div className="space-y-2">
-          <h2 className="font-serif text-4xl font-medium tracking-tight text-foreground">Tus Sesiones</h2>
-          <p className="text-base text-muted-foreground/80 max-w-md leading-relaxed">
-            Tu espacio para conversar con la IA, organizado y con contexto sobre vos y tus notas personales.
-          </p>
-        </div>
+    <>
+      <AppPageHeader
+        icon={MessageCircle}
+        title="Sesiones"
+        description="Conversá con la IA y retomá lo que exploraste en sesiones anteriores."
+      />
 
-        {/* Prompt Box */}
-        <HomeComposer />
+      <AppPageBody>
+        <section aria-labelledby="new-session" className="max-w-3xl space-y-3">
+          <h2 id="new-session" className="font-heading text-lg font-semibold">Nueva sesión</h2>
+          <HomeComposer />
+        </section>
 
-        {/* Divider: Recent Dialogues */}
-        <div className="relative flex py-4 items-center">
-          <div className="flex-grow border-t border-border/40"></div>
-          <span className="flex-shrink mx-4 text-xs font-semibold tracking-widest text-muted-foreground/50 uppercase">
-            Chats recientes
-          </span>
-          <div className="flex-grow border-t border-border/40"></div>
-        </div>
+        <section aria-labelledby="session-history" className="space-y-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <h2 id="session-history" className="font-heading text-lg font-semibold">Historial de sesiones</h2>
+            <CollectionSearch
+              label="Buscar sesiones"
+              value={searchQuery}
+              onChange={(value) => {
+                setSearchQuery(value);
+                setLimit(6);
+              }}
+              className="sm:w-64"
+            />
+          </div>
 
-        {/* Sessions List */}
-        <div className="space-y-6">
           {sessions === undefined ? (
-            <div className="space-y-6">
-              <div className="h-32 bg-muted/50 animate-pulse rounded-xl w-full" />
-              <div className="h-32 bg-muted/50 animate-pulse rounded-xl w-full" />
-            </div>
-          ) : sessions.length === 0 ? (
-            <div className="bg-muted/10 rounded-xl p-8 border border-dashed border-border/80 text-center py-12">
-              <p className="text-sm text-muted-foreground">
-                No tenés sesiones guardadas. Comenzá a escribir arriba para iniciar una conversación.
-              </p>
-            </div>
+            <CollectionLoading label="Cargando sesiones…" />
+          ) : filteredSessions.length === 0 ? (
+            <CollectionEmpty
+              icon={MessageCircle}
+              title={query ? "No encontramos sesiones" : "Todavía no tenés sesiones"}
+              description={query
+                ? "Probá con otro título, tema o palabra del resumen."
+                : "Escribí un mensaje arriba para empezar tu primera conversación."}
+              action={query && <Button variant="outline" onClick={() => setSearchQuery("")}>Limpiar búsqueda</Button>}
+            />
           ) : (
-            <div className="space-y-6">
-              {sessions.slice(0, limit).map((session) => (
-                <SessionCard
-                  key={session._id}
-                  session={session}
-                  isBookmarked={!!bookmarkedSessions[session._id]}
-                  onToggleBookmark={toggleBookmark}
-                  onRename={handleRenameOpen}
-                  onDelete={(id, title) => setSessionToDelete({ id, title })}
-                  onClick={() => navigate(`/app/chat/${session._id}`)}
-                />
-              ))}
-
-              {/* View Archived Sessions Chevron footer */}
-              {sessions.length > limit && (
-                <footer className="mt-8 flex justify-center py-2">
-                  <Button
-                    variant="ghost"
-                    onClick={() => setLimit((l) => l + 5)}
-                    className="text-xs font-semibold text-muted-foreground hover:text-primary flex items-center gap-1.5"
-                  >
-                    Ver sesiones archivadas
-                    <ChevronDown className="h-4 w-4" />
+            <>
+              <CollectionGrid>
+                {filteredSessions.slice(0, limit).map((session) => (
+                  <SessionCard
+                    key={session._id}
+                    session={session}
+                    isBookmarked={!!bookmarkedSessions[session._id]}
+                    onToggleBookmark={toggleBookmark}
+                    onRename={handleRenameOpen}
+                    onDelete={(id, title) => setSessionToDelete({ id, title })}
+                  />
+                ))}
+              </CollectionGrid>
+              {filteredSessions.length > limit && (
+                <div className="flex justify-center">
+                  <Button variant="outline" onClick={() => setLimit((current) => current + 6)} className="max-md:min-h-11">
+                    Mostrar más sesiones
+                    <ChevronDown aria-hidden="true" />
                   </Button>
-                </footer>
+                </div>
               )}
-            </div>
+            </>
           )}
-        </div>
-      </div>
+        </section>
+      </AppPageBody>
 
       {/* Rename Dialog */}
       <Dialog open={sessionToRename !== null} onOpenChange={(open) => !open && setSessionToRename(null)}>
@@ -152,6 +158,7 @@ export const SessionsPage = () => {
             <Input
               value={renameTitle}
               onChange={(e) => setRenameTitle(e.target.value)}
+              aria-label="Título de la sesión"
               placeholder="Título de la sesión"
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
@@ -187,7 +194,7 @@ export const SessionsPage = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </>
   );
 }
 

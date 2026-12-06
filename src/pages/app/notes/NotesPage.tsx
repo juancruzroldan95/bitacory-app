@@ -1,19 +1,18 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
-import {
-  Filter,
-  Plus,
-  Search,
-  ChevronDown,
-} from "lucide-react";
+import { ChevronDown, ListFilter, NotebookPen, Plus } from "lucide-react";
+import { AppPageBody, AppPageHeader } from "@/components/app/AppPage";
+import { CollectionEmpty, CollectionGrid, CollectionLoading, CollectionSearch } from "@/components/app/AppCollection";
+import { THERAPEUTIC_TAGS } from "@/constants";
 import { Button } from "@/components/ui/button";
 import { useNotes } from "@/hooks/useNotes";
 import { NoteCard } from "@/components/notes/NoteCard";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -30,6 +29,8 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Input } from "@/components/ui/input";
 import type { Id } from "@/convex/_generated/dataModel";
 
+const getTagLabel = (tag: string) => THERAPEUTIC_TAGS.find(({ slug }) => slug === tag)?.label ?? tag;
+
 export const NotesPage = () => {
   const { notes, createNote, updateNote, removeNote } = useNotes();
   const navigate = useNavigate();
@@ -37,7 +38,8 @@ export const NotesPage = () => {
   // Search & Filter State
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
-  const [limit, setLimit] = useState(5);
+  const [limit, setLimit] = useState(6);
+  const [isCreating, setIsCreating] = useState(false);
   const [bookmarkedNotes, setBookmarkedNotes] = useState<Record<string, boolean>>({});
 
   // Actions State
@@ -46,11 +48,15 @@ export const NotesPage = () => {
   const [noteToDelete, setNoteToDelete] = useState<{ id: Id<"notes">; title: string } | null>(null);
 
   const handleCreate = async () => {
+    if (isCreating) return;
+    setIsCreating(true);
     try {
       const noteId = await createNote({ title: "Nueva reflexión", body: "" });
       navigate(`/app/notes/${noteId}`);
     } catch {
       toast.error("No se pudo crear la nota");
+    } finally {
+      setIsCreating(false);
     }
   };
 
@@ -85,8 +91,7 @@ export const NotesPage = () => {
     }
   };
 
-  const toggleBookmark = (noteId: Id<"notes">, e: React.MouseEvent) => {
-    e.stopPropagation();
+  const toggleBookmark = (noteId: Id<"notes">) => {
     setBookmarkedNotes((prev) => ({
       ...prev,
       [noteId]: !prev[noteId],
@@ -98,164 +103,128 @@ export const NotesPage = () => {
     );
   };
 
-  // Compile all unique tags for the tag filter dropdown
   const allTags = useMemo(() => {
-    if (!notes) return [];
-    const tagsSet = new Set<string>();
-    notes.forEach((note) => {
-      note.tags?.forEach((tag) => {
-        if (tag.trim()) {
-          tagsSet.add(tag.trim().toLowerCase());
-        }
-      });
-    });
-    return Array.from(tagsSet);
+    const tags = notes?.flatMap((note) => note.tags ?? []) ?? [];
+    return [...new Set(tags.map((tag) => tag.trim().toLowerCase()).filter(Boolean))];
   }, [notes]);
 
-  // Filter notes on the client-side
+  const query = searchQuery.trim().toLowerCase();
+  const hasFilters = Boolean(query || selectedTag);
   const filteredNotes = useMemo(() => {
-    if (!notes) return [];
-    return notes.filter((note) => {
-      // 1. Tag filter
-      if (selectedTag && (!note.tags || !note.tags.some(t => t.toLowerCase() === selectedTag.toLowerCase()))) {
-        return false;
-      }
-      // 2. Search query filter
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        const titleMatch = note.title.toLowerCase().includes(q);
-        const bodyMatch = note.body.toLowerCase().includes(q);
-        const tagsMatch = note.tags?.some(t => t.toLowerCase().includes(q)) ?? false;
-        return titleMatch || bodyMatch || tagsMatch;
-      }
-      return true;
-    });
-  }, [notes, searchQuery, selectedTag]);
+    return notes?.filter((note) => {
+      const tags = note.tags?.map((tag) => tag.trim().toLowerCase()) ?? [];
+      return (!selectedTag || tags.includes(selectedTag)) && (
+        !query ||
+        note.title.toLowerCase().includes(query) ||
+        note.body.toLowerCase().includes(query) ||
+        tags.some((tag) => tag.includes(query) || getTagLabel(tag).toLowerCase().includes(query))
+      );
+    }) ?? [];
+  }, [notes, query, selectedTag]);
+
+  const selectTag = (tag: string | null) => {
+    setSelectedTag(tag);
+    setLimit(6);
+  };
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain">
-      <div className="px-4 py-7 sm:px-6 md:py-12 max-w-[720px] mx-auto w-full space-y-8 md:space-y-10">
-        {/* Page Header Section */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
-          <div className="space-y-2">
-            <h2 className="font-serif text-4xl font-medium tracking-tight text-foreground">Tus Notas</h2>
-            <p className="text-base text-muted-foreground/80 max-w-md leading-relaxed">
-              Tu espacio para escribir libremente lo que quieras. Vas a poder usar tus notas para interactuar con la IA y descubrir insights en tu vida diaria.
-            </p>
-          </div>
-          <Button
-            onClick={handleCreate}
-            className="flex items-center justify-center gap-2 bg-primary text-primary-foreground px-6 py-5 rounded-full font-medium text-sm hover:opacity-90 transition-all duration-300 active:scale-95 shadow-sm w-full sm:w-auto"
-          >
-            <Plus className="h-4 w-4" />
+    <>
+      <AppPageHeader
+        icon={NotebookPen}
+        title="Notas"
+        description="Tu espacio para escribir, ordenar ideas y volver a tus reflexiones."
+        action={
+          <Button onClick={handleCreate} disabled={isCreating} className="gap-1.5 shadow-xs max-md:min-h-11">
+            <Plus aria-hidden="true" />
             Nueva nota
           </Button>
-        </div>
+        }
+      />
 
-        {/* Search & Filters */}
-        <div className="flex items-center gap-4 text-muted-foreground border-b border-border pb-4">
-          <Search className="h-5 w-5 shrink-0 text-muted-foreground/60" />
-          <input
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="bg-transparent border-none focus:outline-none w-full text-base placeholder:text-muted-foreground/45 dark:placeholder:text-muted-foreground/35"
-            placeholder="Buscar en tus reflexiones..."
-            type="text"
-          />
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full cursor-pointer transition-colors text-xs font-semibold ${selectedTag ? 'bg-primary text-primary-foreground' : 'bg-muted hover:bg-muted/80 text-muted-foreground'}`}>
-                <Filter className="h-3 w-3" />
-                <span>{selectedTag ? `#${selectedTag}` : "Filtrar"}</span>
-              </div>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="max-h-[300px] overflow-y-auto">
-              <DropdownMenuItem onClick={() => setSelectedTag(null)}>
-                Todos
-              </DropdownMenuItem>
-              {allTags.map((tag) => (
-                <DropdownMenuItem key={tag} onClick={() => setSelectedTag(tag)}>
-                  #{tag}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-
-        {/* Notes List */}
-        <div className="space-y-6">
-          {notes === undefined ? (
-            <div className="space-y-6">
-              <div className="h-32 bg-muted/50 animate-pulse rounded-xl w-full" />
-              <div className="h-32 bg-muted/50 animate-pulse rounded-xl w-full" />
-            </div>
-          ) : filteredNotes.length === 0 ? (
-            <article
-              onClick={handleCreate}
-              className="bg-muted/10 hover:bg-muted/20 rounded-xl p-8 border border-dashed border-border/80 group cursor-pointer transition-all duration-300 flex flex-col items-center justify-center text-center py-12"
-            >
-              <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-                <Plus className="h-6 w-6 text-primary" />
-              </div>
-              <h4 className="font-serif text-lg font-medium text-foreground mb-1">
-                ¿Buscás reflexiones más profundas?
-              </h4>
-              <p className="text-sm text-muted-foreground max-w-xs">
-                {searchQuery || selectedTag
-                  ? "No se encontraron reflexiones con los filtros aplicados. Empezá a escribir una nueva."
-                  : "Continuá tu viaje escribiendo una nueva reflexión sobre tu semana."}
-              </p>
-            </article>
-          ) : (
-            <div className="space-y-6">
-              {filteredNotes.slice(0, limit).map((note) => (
-                <NoteCard
-                  key={note._id}
-                  note={note}
-                  isBookmarked={!!bookmarkedNotes[note._id]}
-                  onToggleBookmark={toggleBookmark}
-                  onRename={handleRenameOpen}
-                  onDelete={(id, title) => setNoteToDelete({ id, title })}
-                  onClick={() => navigate(`/app/notes/${note._id}`)}
-                  onTagClick={setSelectedTag}
-                />
-              ))}
-
-              {/* Suggestions/New Note Prompts bottom card when notes exist */}
-              {filteredNotes.length > 0 && (
-                <article
-                  onClick={handleCreate}
-                  className="bg-muted/5 hover:bg-muted/10 rounded-xl p-8 border border-dashed border-border group cursor-pointer transition-all duration-300 flex flex-col items-center justify-center text-center py-8"
-                >
-                  <div className="h-10 w-10 rounded-full bg-primary/5 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
-                    <Plus className="h-5 w-5 text-primary/80" />
-                  </div>
-                  <h4 className="font-serif text-base font-medium text-foreground mb-1">
-                    ¿Buscás reflexiones más profundas?
-                  </h4>
-                  <p className="text-xs text-muted-foreground max-w-xs">
-                    Continuá tu viaje escribiendo una nueva reflexión sobre tu semana.
-                  </p>
-                </article>
-              )}
-
-              {/* Pagination footer */}
-              {filteredNotes.length > limit && (
-                <footer className="mt-12 flex flex-col items-center py-4">
+      <AppPageBody>
+        <section aria-labelledby="notes-collection" className="space-y-4">
+          <h2 id="notes-collection" className="sr-only">Tus notas</h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <CollectionSearch
+              label="Buscar notas"
+              value={searchQuery}
+              onChange={(value) => {
+                setSearchQuery(value);
+                setLimit(6);
+              }}
+              className="flex-1 basis-40 sm:max-w-80"
+            />
+            {(allTags.length > 0 || selectedTag) && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
                   <Button
-                    variant="ghost"
-                    onClick={() => setLimit((l) => l + 5)}
-                    className="text-xs font-semibold text-muted-foreground hover:text-primary flex items-center gap-1.5"
+                    variant={selectedTag ? "secondary" : "outline"}
+                    aria-label={selectedTag ? `Filtrar por etiqueta: ${getTagLabel(selectedTag)}` : "Filtrar por etiqueta"}
+                    className="max-w-full justify-start gap-2 max-md:min-h-10"
                   >
-                    Mostrar reflexiones anteriores
-                    <ChevronDown className="h-4 w-4" />
+                    <ListFilter aria-hidden="true" />
+                    <span className="truncate">{selectedTag ? getTagLabel(selectedTag) : "Etiquetas"}</span>
                   </Button>
-                </footer>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="max-h-72 overflow-y-auto">
+                  <DropdownMenuRadioGroup value={selectedTag ?? ""} onValueChange={(value) => selectTag(value || null)}>
+                    <DropdownMenuRadioItem value="">Todas las etiquetas</DropdownMenuRadioItem>
+                    {allTags.map((tag) => (
+                      <DropdownMenuRadioItem key={tag} value={tag}>{getTagLabel(tag)}</DropdownMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+          </div>
+
+          {notes === undefined ? (
+            <CollectionLoading label="Cargando notas…" />
+          ) : filteredNotes.length === 0 ? (
+            <CollectionEmpty
+              icon={NotebookPen}
+              title={hasFilters ? "No encontramos notas" : "Todavía no tenés notas"}
+              description={hasFilters
+                ? "Probá con otras palabras o elegí otra etiqueta."
+                : "Escribí sobre tu día o guardá algo que quieras retomar en una sesión."}
+              action={hasFilters ? (
+                <Button variant="outline" onClick={() => {
+                  setSearchQuery("");
+                  selectTag(null);
+                }}>
+                  Limpiar filtros
+                </Button>
+              ) : (
+                <Button onClick={handleCreate} disabled={isCreating}><Plus aria-hidden="true" />Crear mi primera nota</Button>
               )}
-            </div>
+            />
+          ) : (
+            <>
+              <CollectionGrid>
+                {filteredNotes.slice(0, limit).map((note) => (
+                  <NoteCard
+                    key={note._id}
+                    note={note}
+                    isBookmarked={!!bookmarkedNotes[note._id]}
+                    onToggleBookmark={toggleBookmark}
+                    onRename={handleRenameOpen}
+                    onDelete={(id, title) => setNoteToDelete({ id, title })}
+                    onTagClick={selectTag}
+                  />
+                ))}
+              </CollectionGrid>
+              {filteredNotes.length > limit && (
+                <div className="flex justify-center">
+                  <Button variant="outline" onClick={() => setLimit((current) => current + 6)} className="max-md:min-h-11">
+                    Mostrar más notas
+                    <ChevronDown aria-hidden="true" />
+                  </Button>
+                </div>
+              )}
+            </>
           )}
-        </div>
-      </div>
+        </section>
+      </AppPageBody>
 
       {/* Rename Dialog */}
       <Dialog open={noteToRename !== null} onOpenChange={(open) => !open && setNoteToRename(null)}>
@@ -267,6 +236,7 @@ export const NotesPage = () => {
             <Input
               value={renameTitle}
               onChange={(e) => setRenameTitle(e.target.value)}
+              aria-label="Título de la nota"
               placeholder="Título de la nota"
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
@@ -302,7 +272,7 @@ export const NotesPage = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </>
   );
 }
 

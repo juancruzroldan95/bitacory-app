@@ -1,7 +1,10 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link, useParams, Navigate } from "react-router";
 import { toast } from "sonner";
-import { ArrowLeft, Plus, X, Tag, Target, History } from "lucide-react";
+import { NotebookPen, Plus, X, Tag, Target, History } from "lucide-react";
+import { AppHeader, AppPageHeader, AppPageBody } from "@/components/app/AppPage";
+import { CollectionEmpty } from "@/components/app/AppCollection";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
 const NoteEditor = lazy(() =>
@@ -84,9 +87,17 @@ export const NoteEditorPage = () => {
 
   if (note === null) {
     return (
-      <div className="flex flex-1 items-center justify-center">
-        <p className="text-muted-foreground text-sm">Nota no encontrada.</p>
-      </div>
+      <>
+        <AppPageHeader icon={NotebookPen} title="Nota" back={{ to: "/app/notes", label: "Volver a Notas" }} />
+        <AppPageBody>
+          <CollectionEmpty
+            icon={NotebookPen}
+            title="No encontramos esta nota"
+            description="Puede que se haya eliminado."
+            action={<Button asChild variant="outline"><Link to="/app/notes">Volver a Notas</Link></Button>}
+          />
+        </AppPageBody>
+      </>
     );
   }
 
@@ -145,16 +156,17 @@ export const NoteEditorPage = () => {
 
   return (
     <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
-      {/* Mobile Header */}
-      <header className="hidden shrink-0 items-center border-b px-4 app-mobile:flex">
-        <Link to="/app/notes" className="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-medium text-foreground focus-visible:ring-2 focus-visible:ring-ring">
-          <ArrowLeft aria-hidden="true" className="size-4" />
-          Volver a Notas
-        </Link>
-      </header>
-
-      {/* Title & Tag Section */}
-      <div className="px-4 sm:px-8 pt-4 md:pt-6 pb-4 border-b border-border shrink-0 flex flex-col gap-2 bg-card/20">
+      <AppHeader
+        back={{ to: "/app/notes", label: "Volver a Notas" }}
+        action={
+          <Button variant="outline" className="gap-1.5 max-md:min-h-11 max-[374px]:size-11 max-[374px]:px-0" onClick={() => setVersionsSheetOpen(true)}>
+            <History aria-hidden="true" />
+            <span className="max-[374px]:sr-only">
+              Historial{versions && versions.length > 0 ? ` (${versions.length})` : ""}
+            </span>
+          </Button>
+        }
+      >
         <input
           key={note._id}
           type="text"
@@ -162,146 +174,136 @@ export const NoteEditorPage = () => {
           onChange={(e) => handleTitleChange(e.target.value)}
           placeholder="Título de la nota"
           aria-label="Título de la nota"
-          className="w-full bg-transparent font-serif text-2xl font-semibold tracking-tight text-foreground placeholder:text-muted-foreground/50 focus:outline-none"
+          className="w-full min-w-0 rounded-sm bg-transparent font-heading text-xl font-semibold tracking-tight text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring max-[374px]:text-lg sm:text-2xl"
         />
+      </AppHeader>
 
-        {/* Tag Manager */}
-        <div className="flex flex-wrap items-center gap-2 mt-1">
-          {currentTags.map((slug) => {
-            const tagDef = THERAPEUTIC_TAGS.find((t) => t.slug === slug);
-            if (!tagDef) return null;
-            const Icon = tagDef.icon;
-            return (
-              <span
-                key={slug}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-secondary text-secondary-foreground text-xs font-semibold border border-border/50"
+      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border/60 bg-card/40 px-4 py-3 sm:px-6">
+        {currentTags.map((slug) => {
+          const tagDef = THERAPEUTIC_TAGS.find((t) => t.slug === slug);
+          if (!tagDef) return null;
+          const Icon = tagDef.icon;
+          return (
+            <span
+              key={slug}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-secondary text-secondary-foreground text-xs font-semibold border border-border/50"
+            >
+              <Icon className="h-3 w-3 shrink-0" />
+              {tagDef.label}
+              <button
+                type="button"
+                onClick={() => handleRemoveTag(slug)}
+                aria-label={`Quitar etiqueta ${tagDef.label}`}
+                className="text-muted-foreground hover:text-destructive transition-colors shrink-0 cursor-pointer ml-0.5"
               >
-                <Icon className="h-3 w-3 shrink-0" />
-                {tagDef.label}
-                <button
-                  type="button"
-                  onClick={() => handleRemoveTag(slug)}
-                  className="text-muted-foreground hover:text-destructive transition-colors shrink-0 cursor-pointer ml-0.5"
-                >
-                  <X className="h-3 w-3" />
-                </button>
-              </span>
-            );
-          })}
+                <X className="h-3 w-3" />
+              </button>
+            </span>
+          );
+        })}
 
-          <Popover open={tagPopoverOpen} onOpenChange={setTagPopoverOpen}>
+        <Popover open={tagPopoverOpen} onOpenChange={setTagPopoverOpen}>
+          <PopoverTrigger asChild>
+            <button
+              type="button"
+              className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-muted text-muted-foreground hover:text-foreground text-xs font-semibold border border-dashed border-border transition-colors cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Etiqueta</span>
+            </button>
+          </PopoverTrigger>
+          <PopoverContent
+            align="start"
+            className="w-64 p-3"
+            onOpenAutoFocus={(e) => e.preventDefault()}
+          >
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-1.5">
+              <Tag className="h-3 w-3" />
+              Etiquetas
+            </p>
+            <div className="flex flex-col gap-3">
+              {(Object.keys(TAGS_BY_CATEGORY) as TagCategory[]).map((category) => (
+                <div key={category}>
+                  <p className="text-[10px] font-semibold text-muted-foreground/70 uppercase tracking-wider mb-1.5">
+                    {CATEGORY_LABELS[category]}
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {TAGS_BY_CATEGORY[category].map((tagDef) => {
+                      const Icon = tagDef.icon;
+                      const isSelected = currentTags.includes(tagDef.slug);
+                      return (
+                        <button
+                          key={tagDef.slug}
+                          type="button"
+                          onClick={() => handleToggleTag(tagDef.slug)}
+                          aria-pressed={isSelected}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border transition-all cursor-pointer ${
+                            isSelected
+                              ? "bg-primary text-primary-foreground border-primary"
+                              : "bg-muted text-muted-foreground border-border hover:text-foreground hover:border-foreground/30"
+                          }`}
+                        >
+                          <Icon className="h-3 w-3 shrink-0" />
+                          {tagDef.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </PopoverContent>
+        </Popover>
+
+        {/* Linked Goal Badge or Selector */}
+        {linkedGoal ? (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold border border-primary/20">
+            <Target className="h-3 w-3 shrink-0" />
+            <span className="truncate max-w-[150px]">{linkedGoal.title}</span>
+            <button
+              type="button"
+              onClick={handleUnlinkGoal}
+              className="text-primary/70 hover:text-destructive transition-colors shrink-0 cursor-pointer ml-0.5"
+              title="Desvincular objetivo"
+            >
+              <X className="h-3 w-3" />
+            </button>
+          </span>
+        ) : (
+          <Popover open={goalPopoverOpen} onOpenChange={setGoalPopoverOpen}>
             <PopoverTrigger asChild>
               <button
                 type="button"
                 className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-muted text-muted-foreground hover:text-foreground text-xs font-semibold border border-dashed border-border transition-colors cursor-pointer"
               >
-                <Plus className="h-3.5 w-3.5" />
-                <span>Etiqueta</span>
+                <Target className="h-3.5 w-3.5" />
+                <span>Objetivo</span>
               </button>
             </PopoverTrigger>
-            <PopoverContent
-              align="start"
-              className="w-64 p-3"
-              onOpenAutoFocus={(e) => e.preventDefault()}
-            >
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-1.5">
-                <Tag className="h-3 w-3" />
-                Etiquetas
-              </p>
-              <div className="flex flex-col gap-3">
-                {(Object.keys(TAGS_BY_CATEGORY) as TagCategory[]).map((category) => (
-                  <div key={category}>
-                    <p className="text-[10px] font-semibold text-muted-foreground/70 uppercase tracking-wider mb-1.5">
-                      {CATEGORY_LABELS[category]}
-                    </p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {TAGS_BY_CATEGORY[category].map((tagDef) => {
-                        const Icon = tagDef.icon;
-                        const isSelected = currentTags.includes(tagDef.slug);
-                        return (
-                          <button
-                            key={tagDef.slug}
-                            type="button"
-                            onClick={() => handleToggleTag(tagDef.slug)}
-                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border transition-all cursor-pointer ${
-                              isSelected
-                                ? "bg-primary text-primary-foreground border-primary"
-                                : "bg-muted text-muted-foreground border-border hover:text-foreground hover:border-foreground/30"
-                            }`}
-                          >
-                            <Icon className="h-3 w-3 shrink-0" />
-                            {tagDef.label}
-                          </button>
-                        );
-                      })}
-                    </div>
+            <PopoverContent align="start" className="w-64 p-2" onOpenAutoFocus={(e) => e.preventDefault()}>
+              <div className="space-y-1">
+                <p className="text-xs font-semibold text-muted-foreground px-2 py-1">Vincular a un objetivo</p>
+                {goals && goals.length > 0 ? (
+                  <div className="max-h-48 overflow-y-auto space-y-0.5">
+                    {goals.map((g) => (
+                      <button
+                        key={g._id}
+                        type="button"
+                        onClick={() => handleLinkGoal(g._id)}
+                        className="w-full text-left px-2 py-1.5 text-xs rounded-md hover:bg-muted transition-colors flex items-center justify-between"
+                      >
+                        <span className="truncate">{g.title}</span>
+                        <span className="text-[10px] text-muted-foreground shrink-0 ml-1">{g.category}</span>
+                      </button>
+                    ))}
                   </div>
-                ))}
+                ) : (
+                  <p className="text-xs text-muted-foreground p-2">No tenés objetivos creados aún.</p>
+                )}
               </div>
             </PopoverContent>
           </Popover>
-
-          {/* Linked Goal Badge or Selector */}
-          {linkedGoal ? (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold border border-primary/20">
-              <Target className="h-3 w-3 shrink-0" />
-              <span className="truncate max-w-[150px]">{linkedGoal.title}</span>
-              <button
-                type="button"
-                onClick={handleUnlinkGoal}
-                className="text-primary/70 hover:text-destructive transition-colors shrink-0 cursor-pointer ml-0.5"
-                title="Desvincular objetivo"
-              >
-                <X className="h-3 w-3" />
-              </button>
-            </span>
-          ) : (
-            <Popover open={goalPopoverOpen} onOpenChange={setGoalPopoverOpen}>
-              <PopoverTrigger asChild>
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-muted text-muted-foreground hover:text-foreground text-xs font-semibold border border-dashed border-border transition-colors cursor-pointer"
-                >
-                  <Target className="h-3.5 w-3.5" />
-                  <span>Objetivo</span>
-                </button>
-              </PopoverTrigger>
-              <PopoverContent align="start" className="w-64 p-2" onOpenAutoFocus={(e) => e.preventDefault()}>
-                <div className="space-y-1">
-                  <p className="text-xs font-semibold text-muted-foreground px-2 py-1">Vincular a un objetivo</p>
-                  {goals && goals.length > 0 ? (
-                    <div className="max-h-48 overflow-y-auto space-y-0.5">
-                      {goals.map((g: any) => (
-                        <button
-                          key={g._id}
-                          type="button"
-                          onClick={() => handleLinkGoal(g._id)}
-                          className="w-full text-left px-2 py-1.5 text-xs rounded-md hover:bg-muted transition-colors flex items-center justify-between"
-                        >
-                          <span className="truncate">{g.title}</span>
-                          <span className="text-[10px] text-muted-foreground shrink-0 ml-1">{g.category}</span>
-                        </button>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-xs text-muted-foreground p-2">No tenés objetivos creados aún.</p>
-                  )}
-                </div>
-              </PopoverContent>
-            </Popover>
-          )}
-
-          {/* Version History Button */}
-          <button
-            type="button"
-            onClick={() => setVersionsSheetOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-muted text-muted-foreground hover:text-foreground text-xs font-semibold border border-border hover:border-foreground/30 transition-colors cursor-pointer ml-auto"
-            title="Ver historial de versiones"
-          >
-            <History className="h-3.5 w-3.5 text-primary" />
-            <span>Historial{versions && versions.length > 0 ? ` (${versions.length})` : ""}</span>
-          </button>
-        </div>
+        )}
       </div>
 
       <div className="flex flex-col flex-1 min-h-0 relative">

@@ -1,12 +1,11 @@
 import { useRef, useMemo, useState } from "react";
-import { ArrowRight, Paperclip } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { MentionPicker } from "@/components/notes/MentionPicker";
 import { useNotes } from "@/hooks/useNotes";
 import type { Id } from "@/convex/_generated/dataModel";
 import type { MentionedNote } from "@/types/notes";
-import { toast } from "sonner";
 
 interface SessionStartComposerProps {
   onSubmit: (content: string, noteIds: Id<"notes">[]) => Promise<void>;
@@ -22,7 +21,7 @@ const renderHighlightedText = (text: string, notes: MentionedNote[]) => {
   // Sort notes by title length descending to prevent partial matching
   const sortedNotes = [...notes].sort((a, b) => b.title.length - a.title.length);
 
-  const escapeRegex = (s: string) => s.replace(/[-\/\\^$*+?.()|[\]{}]/g, "\\$&");
+  const escapeRegex = (s: string) => s.replace(/[-/\\^$*+?.()|[\]{}]/g, "\\$&");
   const pattern = sortedNotes.map((n) => `@${escapeRegex(n.title)}`).join("|");
 
   if (!pattern) return text;
@@ -52,7 +51,7 @@ const renderHighlightedText = (text: string, notes: MentionedNote[]) => {
 
 export function SessionStartComposer({
   onSubmit,
-  placeholder = "¿Qué tenés en mente hoy? Iniciá una sesión...",
+  placeholder = "¿Qué tenés en mente hoy?",
   mentionedNotes = [],
   onMentionAdd,
 }: SessionStartComposerProps) {
@@ -108,7 +107,7 @@ export function SessionStartComposer({
   };
 
   return (
-    <div className="w-full relative flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm">
+    <div aria-busy={isSubmitting} className="relative flex w-full flex-col gap-3 rounded-xl border border-border/80 bg-card p-4 shadow-xs focus-within:border-ring sm:p-5">
       {showMentionPicker && (
         <MentionPicker
           query={mentionQuery}
@@ -119,61 +118,50 @@ export function SessionStartComposer({
         />
       )}
 
-      {/* Top row: Icon + Input area */}
-      <div className="flex gap-4 items-start">
-        <div className="flex-grow min-w-0 relative">
-          <div
-            ref={overlayRef}
-            className="pointer-events-none absolute inset-0 select-none overflow-hidden px-0 py-1 text-base md:text-sm leading-relaxed whitespace-pre-wrap break-words border-0 text-transparent"
-          >
-            {renderHighlightedText(input, mentionedNotes)}
-          </div>
-          <Textarea
-            ref={textareaRef}
-            value={input}
-            onChange={(e) => handleChange(e.target.value)}
-            onScroll={(e) => {
-              if (overlayRef.current) {
-                overlayRef.current.scrollTop = e.currentTarget.scrollTop;
-              }
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                if (!showMentionPicker) handleSubmit();
-              }
-            }}
-            placeholder={placeholder}
-            disabled={isSubmitting}
-            className="min-h-[80px] max-h-48 resize-none border-0 bg-transparent shadow-none focus-visible:ring-0 px-0 py-1 text-base text-foreground placeholder:text-muted-foreground/45 dark:placeholder:text-muted-foreground/35 leading-relaxed relative z-10"
-            rows={3}
-          />
+      <div className="relative min-w-0">
+        <div
+          ref={overlayRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 select-none overflow-hidden px-0 py-1 text-base leading-relaxed whitespace-pre-wrap wrap-anywhere text-transparent"
+        >
+          {renderHighlightedText(input, mentionedNotes)}
         </div>
+        <Textarea
+          ref={textareaRef}
+          value={input}
+          onChange={(e) => handleChange(e.target.value)}
+          onScroll={(e) => {
+            if (overlayRef.current) {
+              overlayRef.current.scrollTop = e.currentTarget.scrollTop;
+            }
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              if (!showMentionPicker) handleSubmit();
+            }
+          }}
+          placeholder={placeholder}
+          aria-label="Primer mensaje de la sesión"
+          aria-describedby="session-composer-hint"
+          disabled={isSubmitting}
+          className="relative z-10 max-h-48 min-h-20 resize-none border-0 bg-transparent px-0 py-1 text-base leading-relaxed text-foreground shadow-none placeholder:text-muted-foreground focus-visible:ring-0 dark:bg-transparent md:text-base"
+          rows={3}
+        />
       </div>
 
-      {/* Bottom control bar */}
-      <div className="flex items-center justify-between border-t border-border/40 pt-3">
-        <div className="flex items-center gap-4">
-          <button
-            type="button"
-            onClick={() => toast.info("Adjuntar archivo (visual)")}
-            className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground/60 hover:text-foreground transition-colors"
-            title="Adjuntar archivo"
-          >
-            <Paperclip className="h-5 w-5" />
-          </button>
-          <span className="text-xs text-muted-foreground/40 hidden sm:inline">
-            Escribí @ para mencionar una nota
-          </span>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3">
+        <p id="session-composer-hint" className="text-xs text-muted-foreground">
+          Escribí @ para mencionar una nota.
+        </p>
 
         <Button
           onClick={handleSubmit}
           disabled={!input.trim() || isSubmitting}
-          className="rounded-full px-6 bg-primary text-primary-foreground hover:opacity-90 transition-all active:scale-95 flex items-center gap-2 font-medium"
+          className="ml-auto gap-1.5 shadow-xs max-md:min-h-11"
         >
-          <span>Comenzar sesión</span>
-          <ArrowRight className="h-4 w-4" />
+          <span>{isSubmitting ? "Iniciando sesión…" : "Comenzar sesión"}</span>
+          <ArrowRight aria-hidden="true" />
         </Button>
       </div>
     </div>

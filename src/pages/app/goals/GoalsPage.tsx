@@ -3,9 +3,9 @@ import { useGoals } from "@/hooks/useGoals";
 import { GoalCard, type GoalItem } from "@/components/goals/GoalCard";
 import { GoalDialog, GOAL_CATEGORIES } from "@/components/goals/GoalDialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { AppPageBody, AppPageHeader } from "@/components/app/AppPage";
+import { CollectionEmpty, CollectionGrid, CollectionLoading, CollectionSearch } from "@/components/app/AppCollection";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { SidebarTrigger } from "@/components/ui/sidebar";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -19,7 +19,6 @@ import {
 import {
   Target,
   Plus,
-  Search,
   CheckCircle2,
   Clock,
   PauseCircle,
@@ -90,7 +89,7 @@ export function GoalsPage() {
 
       // Search query
       if (searchQuery.trim()) {
-        const query = searchQuery.toLowerCase();
+        const query = searchQuery.trim().toLowerCase();
         const matchesTitle = goal.title.toLowerCase().includes(query);
         const matchesDesc = goal.description?.toLowerCase().includes(query);
         const matchesCategory = goal.category?.toLowerCase().includes(query);
@@ -179,34 +178,24 @@ export function GoalsPage() {
   };
 
   return (
-    <div className="flex flex-col flex-1 min-h-0 overflow-hidden bg-background">
-      {/* Header */}
-      <header className="border-b border-border/60 px-4 sm:px-6 py-4 flex items-center justify-between gap-2 shrink-0">
-        <div className="flex items-center gap-3">
-          <SidebarTrigger className="app-mobile:hidden" />
-          <div>
-            <h1 className="font-heading font-semibold text-2xl tracking-tight text-foreground flex items-center gap-2">
-              <Target className="h-6 w-6 text-primary" />
-              Objetivos
-            </h1>
-            <p className="font-serif text-xs text-muted-foreground hidden sm:block mt-0.5">
-              Metas medibles y alcanzables para acompañar tu proceso terapéutico.
-            </p>
-          </div>
-        </div>
+    <>
+      <AppPageHeader
+        icon={Target}
+        title="Objetivos"
+        description="Metas medibles y alcanzables para acompañar tu proceso terapéutico."
+        action={
+          <Button onClick={handleOpenCreate} className="gap-1.5 shadow-xs max-md:min-h-11">
+            <Plus aria-hidden="true" />
+            Nuevo objetivo
+          </Button>
+        }
+      />
 
-        <Button onClick={handleOpenCreate} className="gap-1.5 shadow-xs max-md:min-h-11">
-          <Plus className="h-4 w-4" />
-          <span>Nuevo objetivo</span>
-        </Button>
-      </header>
-
-      {/* Main Content Area */}
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain p-4 sm:p-6 space-y-6">
+      <AppPageBody>
         {/* Metric Cards */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <div className="p-3.5 rounded-xl border border-border/60 bg-card/60 flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-primary/10 text-primary">
+            <div className="p-2 rounded-lg bg-primary/10 text-primary dark:text-teal-400">
               <Clock className="h-4 w-4" />
             </div>
             <div>
@@ -236,7 +225,7 @@ export function GoalsPage() {
           </div>
 
           <div className="p-3.5 rounded-xl border border-border/60 bg-card/60 flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-teal-500/10 text-primary">
+            <div className="p-2 rounded-lg bg-teal-500/10 text-primary dark:text-teal-400">
               <TrendingUp className="h-4 w-4" />
             </div>
             <div>
@@ -253,7 +242,7 @@ export function GoalsPage() {
             onValueChange={(val) => setActiveTab(val as typeof activeTab)}
             className="w-full sm:w-auto"
           >
-            <TabsList className="grid grid-cols-4 sm:flex w-full">
+            <TabsList aria-label="Estado del objetivo" className="grid w-full grid-cols-4 sm:flex">
               <TabsTrigger value="in_progress">En curso</TabsTrigger>
               <TabsTrigger value="completed">Cumplidos</TabsTrigger>
               <TabsTrigger value="paused">En pausa</TabsTrigger>
@@ -262,15 +251,7 @@ export function GoalsPage() {
           </Tabs>
 
           <div className="flex items-center gap-2">
-            <div className="relative flex-1 sm:w-64">
-              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Buscar objetivos..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-8 text-xs h-9 bg-card"
-              />
-            </div>
+            <CollectionSearch label="Buscar objetivos" value={searchQuery} onChange={setSearchQuery} className="flex-1 sm:w-64" />
 
             {selectedCategory && (
               <Button
@@ -294,6 +275,7 @@ export function GoalsPage() {
               <button
                 key={cat}
                 type="button"
+                aria-pressed={isSelected}
                 onClick={() => setSelectedCategory(isSelected ? null : cat)}
                 className={`px-2.5 py-1 rounded-full text-xs transition-colors shrink-0 border ${
                   isSelected
@@ -308,8 +290,10 @@ export function GoalsPage() {
         </div>
 
         {/* Goals Grid */}
-        {filteredGoals.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {goals === undefined ? (
+          <CollectionLoading label="Cargando objetivos…" />
+        ) : filteredGoals.length > 0 ? (
+          <CollectionGrid>
             {filteredGoals.map((goal) => (
               <GoalCard
                 key={goal._id}
@@ -322,27 +306,28 @@ export function GoalsPage() {
                 onRemoveMilestone={(goalId, milestoneId) => removeMilestone({ goalId, milestoneId })}
               />
             ))}
-          </div>
+          </CollectionGrid>
         ) : (
-          <div className="flex flex-col items-center justify-center p-12 text-center rounded-2xl border border-dashed border-border/80 bg-card/40 my-8">
-            <div className="p-3 rounded-full bg-primary/10 text-primary mb-3">
-              <Target className="h-6 w-6" />
-            </div>
-            <h3 className="font-heading font-semibold text-lg text-foreground">
-              {goals && goals.length > 0 ? "No hay objetivos con este filtro" : "Aún no tenés objetivos definidos"}
-            </h3>
-            <p className="font-serif text-sm text-muted-foreground max-w-md mt-1 mb-4 leading-relaxed">
-              {goals && goals.length > 0
-                ? "Probá cambiando el término de búsqueda o seleccionando otra pestaña."
-                : "Definí una meta clara para tu proceso personal. Bitacory te acompañará a medir tus avances y reflexionar sobre ellos en tus notas y sesiones."}
-            </p>
-            <Button onClick={handleOpenCreate} className="gap-1.5">
-              <Plus className="h-4 w-4" />
-              <span>Crear mi primer objetivo</span>
-            </Button>
-          </div>
+          <CollectionEmpty
+            icon={Target}
+            title={goals.length ? "No hay objetivos con este filtro" : "Aún no tenés objetivos definidos"}
+            description={goals.length
+              ? "Probá cambiando la búsqueda, el área o la pestaña."
+              : "Definí una meta para tu proceso personal y registrá los pasos que te acercan a cumplirla."}
+            action={goals.length ? (
+              <Button variant="outline" onClick={() => {
+                setSearchQuery("");
+                setSelectedCategory(null);
+                setActiveTab("all");
+              }}>
+                Ver todos los objetivos
+              </Button>
+            ) : (
+              <Button onClick={handleOpenCreate}><Plus aria-hidden="true" />Crear mi primer objetivo</Button>
+            )}
+          />
         )}
-      </div>
+      </AppPageBody>
 
       {/* Goal Dialog */}
       <GoalDialog
@@ -373,7 +358,7 @@ export function GoalsPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </>
   );
 }
 
