@@ -6,10 +6,9 @@ import { TypingIndicator } from "./TypingIndicator";
 
 interface MessageListProps {
   sessionId: Id<"sessions">;
-  messagesEndRef: React.RefObject<HTMLDivElement | null>;
 }
 
-export function MessageList({ sessionId, messagesEndRef }: MessageListProps) {
+export function MessageList({ sessionId }: MessageListProps) {
   const { visibleMessages, isLoading, showTypingIndicator } = useMessages(sessionId);
 
   if (isLoading) {
@@ -61,7 +60,6 @@ export function MessageList({ sessionId, messagesEndRef }: MessageListProps) {
       })}
 
       {showTypingIndicator && <TypingIndicator />}
-      <div ref={messagesEndRef} />
     </div>
   );
 }

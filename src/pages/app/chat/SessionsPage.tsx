@@ -4,7 +4,6 @@ import { toast } from "sonner";
 import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSessions } from "@/hooks/useSessions";
-import { SidebarTrigger } from "@/components/ui/sidebar";
 import { HomeComposer } from "@/components/chat/HomeComposer";
 import { SessionCard } from "@/components/chat/SessionCard";
 import {
@@ -76,13 +75,8 @@ export const SessionsPage = () => {
   };
 
   return (
-    <div className="flex-1 overflow-y-auto w-full relative">
-      {/* Mobile Sidebar Trigger */}
-      <div className="md:hidden absolute top-3 left-3 z-40">
-        <SidebarTrigger className="bg-background/80 backdrop-blur-sm" />
-      </div>
-
-      <div className="px-6 py-12 max-w-[720px] mx-auto w-full space-y-10">
+    <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain">
+      <div className="px-4 py-7 sm:px-6 md:py-12 max-w-[720px] mx-auto w-full space-y-8 md:space-y-10">
         {/* Page Header Section */}
         <div className="space-y-2">
           <h2 className="font-serif text-4xl font-medium tracking-tight text-foreground">Tus Sesiones</h2>

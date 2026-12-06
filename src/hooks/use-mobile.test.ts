@@ -20,7 +20,6 @@ vi.mock("react", () => {
 });
 
 describe("useIsMobile", () => {
-  let originalInnerWidth: number;
   let originalMatchMedia: typeof window.matchMedia;
   let mockMql: {
     matches: boolean;
@@ -38,7 +37,6 @@ describe("useIsMobile", () => {
     vi.clearAllMocks();
     mockUseStateVal = undefined;
     capturedOnChange = null;
-    originalInnerWidth = window.innerWidth;
     originalMatchMedia = window.matchMedia;
 
     mockMql = {
@@ -60,34 +58,25 @@ describe("useIsMobile", () => {
   });
 
   afterEach(() => {
-    window.innerWidth = originalInnerWidth;
     window.matchMedia = originalMatchMedia;
   });
 
   // Class 1 (Mobile Viewport)
-  it("should return false on initial render (undefined state) and trigger setIsMobile with true when innerWidth is mobile", () => {
-    Object.defineProperty(window, "innerWidth", {
-      writable: true,
-      configurable: true,
-      value: 500,
-    });
+  it("subscribes to narrow screens and short touch screens", () => {
+    mockMql.matches = true;
 
     const isMobile = useIsMobile();
     // Since useState initial value is undefined, !!undefined evaluates to false
     expect(isMobile).toBe(false);
     expect(mockSetIsMobile).toHaveBeenCalledWith(true);
-    expect(window.matchMedia).toHaveBeenCalledWith("(max-width: 767px)");
+    expect(window.matchMedia).toHaveBeenCalledWith(
+      "(width < 48rem), (width < 64rem) and (height < 32rem) and (pointer: coarse)",
+    );
     expect(mockMql.addEventListener).toHaveBeenCalledWith("change", expect.any(Function));
   });
 
   // Class 2 (Desktop Viewport)
-  it("should return false on initial render and trigger setIsMobile with false when innerWidth is desktop", () => {
-    Object.defineProperty(window, "innerWidth", {
-      writable: true,
-      configurable: true,
-      value: 1024,
-    });
-
+  it("sets mobile to false when the media query does not match", () => {
     const isMobile = useIsMobile();
     expect(isMobile).toBe(false);
     expect(mockSetIsMobile).toHaveBeenCalledWith(false);
@@ -102,12 +91,6 @@ describe("useIsMobile", () => {
 
   // Class 3 & 4 (Dynamic Resize and Cleanup)
   it("should handle dynamic window resizing and cleanup event listeners", () => {
-    Object.defineProperty(window, "innerWidth", {
-      writable: true,
-      configurable: true,
-      value: 1024, // starts as desktop
-    });
-
     // Run hook to set up listeners
     let cleanupFn: any;
     vi.mocked(React.useEffect).mockImplementationOnce((effect) => {
@@ -119,14 +102,7 @@ describe("useIsMobile", () => {
 
     expect(capturedOnChange).not.toBeNull();
 
-    // Simulate window resizing to mobile (375px)
-    Object.defineProperty(window, "innerWidth", {
-      writable: true,
-      configurable: true,
-      value: 375,
-    });
-
-    // Trigger the change handler
+    mockMql.matches = true;
     capturedOnChange!();
     expect(mockSetIsMobile).toHaveBeenCalledWith(true);
 

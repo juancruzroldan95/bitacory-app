@@ -1,6 +1,5 @@
 import { NotebookPen, MessageCircle, Lightbulb, AtSign, Sparkles, PenLine, ArrowRight, TrendingUp, Goal, Brain, BookOpen } from "lucide-react";
 import { useNavigate } from "react-router";
-import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 
 interface FeatureCardProps {
@@ -51,13 +50,8 @@ export const AboutPage = () => {
   const navigate = useNavigate();
 
   return (
-    <div className="flex-1 overflow-y-auto w-full relative">
-      {/* Mobile Sidebar Trigger */}
-      <div className="md:hidden absolute top-3 left-3 z-40">
-        <SidebarTrigger className="bg-background/80 backdrop-blur-sm" />
-      </div>
-
-      <div className="px-6 py-12 max-w-[720px] mx-auto w-full space-y-14">
+    <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain">
+      <div className="px-4 py-7 sm:px-6 md:py-12 max-w-[720px] mx-auto w-full space-y-10 md:space-y-14">
 
         {/* Hero Section */}
         <header className="space-y-5">

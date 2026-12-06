@@ -1,8 +1,7 @@
-import { useState } from "react";
+import { useState, type ReactElement } from "react";
 import { useAuthActions } from "@convex-dev/auth/react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { useTheme } from "@/hooks/useTheme";
-import { useSidebar } from "@/components/ui/sidebar";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -24,13 +23,14 @@ import { ProfileEditor } from "@/components/sidebar/ProfileEditor";
 import { TherapyScheduleEditor } from "@/components/sidebar/TherapyScheduleEditor";
 import { ChevronsUpDown, LogOut, Moon, Sun, User } from "lucide-react";
 import { useProfile } from "@/hooks/useProfile";
+import { cn } from "@/utils/utils";
+import { aboutNavigation } from "./appNavigation";
 
-export const NavUser = () => {
+export const NavUser = ({ mobileTrigger }: { mobileTrigger?: ReactElement }) => {
   const { profile } = useProfile();
   const { signOut } = useAuthActions();
   const navigate = useNavigate();
   const { setTheme, resolvedTheme } = useTheme();
-  const { isMobile } = useSidebar();
   const [profileOpen, setProfileOpen] = useState(false);
 
   const displayName = profile?.displayName ?? "Usuario";
@@ -41,23 +41,25 @@ export const NavUser = () => {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            <Avatar className="h-8 w-8 rounded-lg shrink-0">
-              <AvatarImage src={avatarUrl} alt={displayName} />
-              <AvatarFallback className="rounded-lg text-xs">{initials}</AvatarFallback>
-            </Avatar>
-            <div className="grid flex-1 text-left text-sm leading-tight min-w-0">
-              <span className="truncate font-medium">{displayName}</span>
-              {profile?.email && (
-                <span className="truncate text-xs text-muted-foreground">{profile.email}</span>
-              )}
-            </div>
-            <ChevronsUpDown className="ml-auto h-4 w-4 shrink-0 text-muted-foreground" />
-          </button>
+          {mobileTrigger ?? (
+            <button className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <Avatar className="h-8 w-8 rounded-lg shrink-0">
+                <AvatarImage src={avatarUrl} alt={displayName} />
+                <AvatarFallback className="rounded-lg text-xs">{initials}</AvatarFallback>
+              </Avatar>
+              <div className="grid flex-1 text-left text-sm leading-tight min-w-0">
+                <span className="truncate font-medium">{displayName}</span>
+                {profile?.email && (
+                  <span className="truncate text-xs text-muted-foreground">{profile.email}</span>
+                )}
+              </div>
+              <ChevronsUpDown className="ml-auto h-4 w-4 shrink-0 text-muted-foreground" />
+            </button>
+          )}
         </DropdownMenuTrigger>
         <DropdownMenuContent
-          className="w-56 rounded-lg min-w-56"
-          side={isMobile ? "bottom" : "right"}
+          className={cn("w-56 rounded-lg min-w-56", mobileTrigger && "[&_[role=menuitem]]:min-h-11")}
+          side={mobileTrigger ? "top" : "right"}
           align="end"
           sideOffset={4}
         >
@@ -77,7 +79,15 @@ export const NavUser = () => {
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
           <DropdownMenuGroup>
-            <DropdownMenuItem onClick={() => setProfileOpen(true)}>
+            {mobileTrigger && (
+              <DropdownMenuItem asChild>
+                <Link to={aboutNavigation.to}>
+                  <aboutNavigation.Icon aria-hidden="true" className="mr-2 h-4 w-4" />
+                  {aboutNavigation.label}
+                </Link>
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuItem onSelect={() => setProfileOpen(true)}>
               <User className="mr-2 h-4 w-4" />
               Configuración
             </DropdownMenuItem>
@@ -104,7 +114,7 @@ export const NavUser = () => {
       </DropdownMenu>
 
       <Dialog open={profileOpen} onOpenChange={setProfileOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-lg overflow-y-auto overscroll-y-contain">
           <DialogHeader>
             <DialogTitle>Configuración</DialogTitle>
           </DialogHeader>

@@ -1,60 +1,21 @@
-import { useCallback, useMemo } from "react";
-import { SidebarGroup, SidebarGroupContent, SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar";
-import { MessageCircle, Info, NotebookPen, Target } from "lucide-react";
-import { useNavigate } from "react-router";
+import { NavLink } from "react-router";
+import { SidebarGroup, SidebarGroupContent, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
+import { aboutNavigation, primaryNavigation } from "./appNavigation";
 
-interface NavMainProps {
-  onNavigate?: () => void;
-}
+const navigation = [...primaryNavigation, aboutNavigation];
 
-
-export function NavMain({ onNavigate }: NavMainProps) {
-  const navigate = useNavigate();
-  const { setOpenMobile } = useSidebar();
-
-  const handleNewSession = useCallback(() => {
-    navigate("/app/chat");
-    onNavigate?.();
-    setOpenMobile(false);
-  }, [navigate, onNavigate, setOpenMobile]);
-
-  const handleNewNote = useCallback(() => {
-    navigate("/app/notes");
-    onNavigate?.();
-    setOpenMobile(false);
-  }, [navigate, onNavigate, setOpenMobile]);
-
-  const handleGoals = useCallback(() => {
-    navigate("/app/goals");
-    onNavigate?.();
-    setOpenMobile(false);
-  }, [navigate, onNavigate, setOpenMobile]);
-
-  const handleAbout = useCallback(() => {
-    navigate("/app/about");
-    onNavigate?.();
-    setOpenMobile(false);
-  }, [navigate, onNavigate, setOpenMobile]);
-
-  const MENU_ITEMS = useMemo(
-    () => [
-      { id: "new-note", title: "Notas", icon: NotebookPen, action: handleNewNote },
-      { id: "new-session", title: "Sesiones", icon: MessageCircle, action: handleNewSession },
-      { id: "goals", title: "Objetivos", icon: Target, action: handleGoals },
-      { id: "about", title: "Cómo funciona", icon: Info, action: handleAbout },
-    ],
-    [handleNewNote, handleNewSession, handleGoals, handleAbout]
-  );
-
+export function NavMain({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <SidebarGroup>
       <SidebarGroupContent>
         <SidebarMenu className="px-2 pt-2 gap-1">
-          {MENU_ITEMS.map((item) => (
-            <SidebarMenuItem key={item.title}>
-              <SidebarMenuButton onClick={item.action} className="h-9">
-                <item.icon className="mr-2 h-4 w-4" />
-                <span>{item.title}</span>
+          {navigation.map(({ to, label, Icon }) => (
+            <SidebarMenuItem key={to}>
+              <SidebarMenuButton asChild className="h-9 aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-medium">
+                <NavLink to={to} onClick={onNavigate}>
+                  <Icon aria-hidden="true" className="mr-2 size-4" />
+                  <span>{label}</span>
+                </NavLink>
               </SidebarMenuButton>
             </SidebarMenuItem>
           ))}

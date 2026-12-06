@@ -28,7 +28,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { SidebarTrigger } from "@/components/ui/sidebar";
 import type { Id } from "@/convex/_generated/dataModel";
 
 export const NotesPage = () => {
@@ -134,13 +133,8 @@ export const NotesPage = () => {
   }, [notes, searchQuery, selectedTag]);
 
   return (
-    <div className="flex-1 overflow-y-auto w-full relative">
-      {/* Mobile Sidebar Trigger */}
-      <div className="md:hidden absolute top-3 left-3 z-40">
-        <SidebarTrigger className="bg-background/80 backdrop-blur-sm" />
-      </div>
-
-      <div className="px-6 py-12 max-w-[720px] mx-auto w-full space-y-10">
+    <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain">
+      <div className="px-4 py-7 sm:px-6 md:py-12 max-w-[720px] mx-auto w-full space-y-8 md:space-y-10">
         {/* Page Header Section */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
           <div className="space-y-2">

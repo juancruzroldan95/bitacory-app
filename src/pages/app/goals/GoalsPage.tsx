@@ -179,11 +179,11 @@ export function GoalsPage() {
   };
 
   return (
-    <div className="flex flex-col flex-1 h-full overflow-hidden bg-background">
+    <div className="flex flex-col flex-1 min-h-0 overflow-hidden bg-background">
       {/* Header */}
-      <header className="border-b border-border/60 px-6 py-4 flex items-center justify-between shrink-0">
+      <header className="border-b border-border/60 px-4 sm:px-6 py-4 flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-3">
-          <SidebarTrigger />
+          <SidebarTrigger className="app-mobile:hidden" />
           <div>
             <h1 className="font-heading font-semibold text-2xl tracking-tight text-foreground flex items-center gap-2">
               <Target className="h-6 w-6 text-primary" />
@@ -195,14 +195,14 @@ export function GoalsPage() {
           </div>
         </div>
 
-        <Button onClick={handleOpenCreate} className="gap-1.5 shadow-xs">
+        <Button onClick={handleOpenCreate} className="gap-1.5 shadow-xs max-md:min-h-11">
           <Plus className="h-4 w-4" />
           <span>Nuevo objetivo</span>
         </Button>
       </header>
 
       {/* Main Content Area */}
-      <div className="flex-1 overflow-y-auto p-6 space-y-6">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain p-4 sm:p-6 space-y-6">
         {/* Metric Cards */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <div className="p-3.5 rounded-xl border border-border/60 bg-card/60 flex items-center gap-3">

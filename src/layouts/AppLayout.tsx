@@ -1,14 +1,29 @@
 import { Outlet } from "react-router";
 import { AppSidebar } from "@/components/sidebar/AppSidebar";
-import { SidebarProvider } from "@/components/ui/sidebar";
+import { MobileNav } from "@/components/sidebar/MobileNav";
+import { SidebarProvider, useSidebar } from "@/components/ui/sidebar";
+
+function AppShell() {
+  const { isMobile } = useSidebar();
+
+  return (
+    <>
+      {!isMobile && <AppSidebar />}
+      <main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background">
+        <Outlet />
+      </main>
+      {isMobile && <MobileNav />}
+    </>
+  );
+}
 
 export const AppLayout = () => {
   return (
-    <SidebarProvider>
-      <AppSidebar />
-      <main className="flex flex-1 flex-col h-[100dvh] overflow-hidden bg-background relative">
-        <Outlet />
-      </main>
+    <SidebarProvider
+      data-app-shell=""
+      className="h-dvh min-h-0 overflow-hidden pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] has-data-[mobile-nav]:flex-col"
+    >
+      <AppShell />
     </SidebarProvider>
   );
 };

@@ -12,7 +12,7 @@ interface NoteEditorProps {
 }
 
 export function NoteEditor({ initialBody, onSave }: NoteEditorProps) {
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingSave = useRef<{ timer: ReturnType<typeof setTimeout>; save: () => void } | null>(null);
   const lastSavedRef = useRef<string>(initialBody);
 
   const editor = useEditor({
@@ -26,16 +26,19 @@ export function NoteEditor({ initialBody, onSave }: NoteEditorProps) {
     editorProps: {
       attributes: {
         class:
-          "font-serif prose prose-sm dark:prose-invert max-w-none focus:outline-none min-h-[400px] px-8 py-6 leading-relaxed text-foreground",
+          "font-serif prose md:prose-sm dark:prose-invert max-w-none focus:outline-none min-h-[400px] px-4 sm:px-8 py-6 leading-relaxed text-foreground",
       },
     },
     onUpdate: ({ editor }) => {
       const markdown = (editor as typeof editor & { getMarkdown(): string }).getMarkdown();
       lastSavedRef.current = markdown;
-      if (debounceRef.current) clearTimeout(debounceRef.current);
-      debounceRef.current = setTimeout(() => {
-        onSave(markdown);
+      if (pendingSave.current) clearTimeout(pendingSave.current.timer);
+      const save = () => onSave(markdown);
+      const timer = setTimeout(() => {
+        pendingSave.current = null;
+        save();
       }, 500);
+      pendingSave.current = { timer, save };
     },
   });
 
@@ -50,13 +53,17 @@ export function NoteEditor({ initialBody, onSave }: NoteEditorProps) {
 
   useEffect(() => {
     return () => {
-      if (debounceRef.current) clearTimeout(debounceRef.current);
+      if (!pendingSave.current) return;
+      const { timer, save } = pendingSave.current;
+      pendingSave.current = null;
+      clearTimeout(timer);
+      save();
     };
   }, []);
 
   return (
     <div className="relative flex flex-col flex-1 min-h-0">
-      <div className="flex-1 overflow-y-auto pb-24">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain pb-24">
         <EditorContent editor={editor} />
       </div>
 

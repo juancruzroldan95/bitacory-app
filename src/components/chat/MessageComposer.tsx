@@ -90,7 +90,7 @@ export function MessageComposer({
   );
 
   return (
-    <div className="bg-background px-4 py-4 shrink-0">
+    <div className="bg-background px-3 py-2 md:p-4 shrink-0">
       <div className="mx-auto max-w-3xl">
         <div className="relative flex flex-col rounded-2xl border border-border bg-background/80 dark:bg-muted/80 backdrop-blur-sm p-3 shadow-lg ring-1 ring-black/5 dark:ring-white/5">
           {showMentionPicker && (
@@ -107,7 +107,7 @@ export function MessageComposer({
             <div className="flex-grow min-w-0 relative">
               <div
                 ref={overlayRef}
-                className="pointer-events-none absolute inset-0 select-none overflow-hidden px-1 py-1 text-sm whitespace-pre-wrap break-words border-0 text-transparent"
+                className="pointer-events-none absolute inset-0 select-none overflow-hidden px-1 py-1 text-sm app-mobile:text-base whitespace-pre-wrap break-words border-0 text-transparent"
               >
                 {renderHighlightedText(input, mentionedNotes)}
               </div>
@@ -126,8 +126,9 @@ export function MessageComposer({
                   }
                 }}
                 placeholder="Escribí lo que quieras... Usá @ para adjuntar una nota"
+                aria-label="Mensaje"
                 disabled={isSending}
-                className="min-h-8 max-h-40 resize-none border-0 bg-transparent dark:bg-transparent shadow-none focus-visible:ring-0 px-1 py-1 text-sm relative z-10"
+                className="min-h-8 max-h-40 resize-none border-0 bg-transparent dark:bg-transparent shadow-none focus-visible:ring-0 px-1 py-1 text-sm md:text-sm app-mobile:text-base relative z-10"
                 rows={1}
               />
             </div>
@@ -153,7 +154,8 @@ export function MessageComposer({
               onClick={handleSend}
               disabled={!input.trim() || isSending}
               size="icon"
-              className="rounded-full h-8 w-8 bg-primary text-primary-foreground hover:opacity-90 transition-all active:scale-95 flex items-center justify-center shrink-0 z-10"
+              aria-label="Enviar mensaje"
+              className="rounded-full size-11 md:size-8 bg-primary text-primary-foreground hover:opacity-90 transition-all active:scale-95 flex items-center justify-center shrink-0 z-10"
             >
               <Send className="h-3.5 w-3.5" />
             </Button>

@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { BookOpen, MoreVertical, Trash } from "lucide-react";
+import { ArrowLeft, BookOpen, MoreVertical, Trash } from "lucide-react";
+import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -16,7 +17,6 @@ import {
   SheetTitle,
   SheetDescription,
 } from "@/components/ui/sheet";
-import { SidebarTrigger } from "@/components/ui/sidebar";
 
 interface ChatHeaderProps {
   title: string;
@@ -32,7 +32,11 @@ export function ChatHeader({ title, summary, themes, onDeleteRequest }: ChatHead
     <>
       <header className="flex h-14 items-center justify-between border-b px-4 shrink-0 bg-background/95 backdrop-blur z-10">
         <div className="flex items-center gap-2 min-w-0">
-          <SidebarTrigger className="md:hidden -ml-2 shrink-0 text-muted-foreground hover:text-foreground" />
+          <Button asChild variant="ghost" size="icon" className="-ml-2 hidden size-11 app-mobile:inline-flex">
+            <Link to="/app/chat" aria-label="Volver a Sesiones">
+              <ArrowLeft aria-hidden="true" className="size-5" />
+            </Link>
+          </Button>
           <h2 className="text-lg font-semibold text-foreground/90 truncate">{title}</h2>
         </div>
         <DropdownMenu>
@@ -40,7 +44,7 @@ export function ChatHeader({ title, summary, themes, onDeleteRequest }: ChatHead
             <Button
               variant="ghost"
               size="icon"
-              className="h-8 w-8 shrink-0"
+              className="size-8 app-mobile:size-11"
               aria-label="Opciones de sesión"
             >
               <MoreVertical className="h-4 w-4" />

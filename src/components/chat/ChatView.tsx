@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import type { Id } from "@/convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
@@ -71,26 +71,13 @@ export function ChatView({
   const [input, setInput] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   const [showScrollButton, setShowScrollButton] = useState(false);
 
   const scrollToBottom = useCallback(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, []);
-
-  useEffect(() => {
     const viewport = viewportRef.current;
-    if (!viewport) return;
-
-    const handleScroll = () => {
-      const { scrollTop, scrollHeight, clientHeight } = viewport;
-      const isNearBottom = scrollHeight - scrollTop - clientHeight < 100;
-      setShowScrollButton(!isNearBottom);
-    };
-
-    viewport.addEventListener("scroll", handleScroll, { passive: true });
-    return () => viewport.removeEventListener("scroll", handleScroll);
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    viewport?.scrollTo({ top: viewport.scrollHeight, behavior: reduceMotion ? "instant" : "smooth" });
   }, []);
 
   const handleSend = useCallback(async () => {
@@ -139,22 +126,32 @@ export function ChatView({
         onDeleteRequest={() => setDeleteDialogOpen(true)}
       />
 
-      <div ref={viewportRef} className="flex-1 min-h-0 overflow-y-auto">
-        <div className="h-full pb-4">
-          <MessageList sessionId={sessionId} messagesEndRef={messagesEndRef} />
-        </div>
-      </div>
-
-      {showScrollButton && (
-        <Button
-          variant="secondary"
-          size="icon"
-          onClick={scrollToBottom}
-          className="cursor-pointer absolute bottom-24 left-1/2 -translate-x-1/2 rounded-full shadow-lg z-10"
+      <div className="relative min-h-0 flex-1">
+        <div
+          ref={viewportRef}
+          onScroll={({ currentTarget }) => {
+            const { scrollTop, scrollHeight, clientHeight } = currentTarget;
+            setShowScrollButton(scrollHeight - scrollTop - clientHeight >= 100);
+          }}
+          className="h-full overflow-y-auto overscroll-y-contain"
         >
-          <ArrowDown className="h-4 w-4" />
-        </Button>
-      )}
+          <div className="h-full">
+            <MessageList sessionId={sessionId} />
+          </div>
+        </div>
+
+        {showScrollButton && (
+          <Button
+            variant="secondary"
+            size="icon"
+            onClick={scrollToBottom}
+            aria-label="Ir a los últimos mensajes"
+            className="absolute bottom-3 left-1/2 z-10 -translate-x-1/2 cursor-pointer rounded-full shadow-lg max-md:size-11"
+          >
+            <ArrowDown aria-hidden="true" className="size-4" />
+          </Button>
+        )}
+      </div>
 
       <SessionNoteEditsBanner sessionId={sessionId} />
 

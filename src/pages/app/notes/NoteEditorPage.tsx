@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { useParams, Navigate } from "react-router";
+import { Link, useParams, Navigate } from "react-router";
 import { toast } from "sonner";
-import { Plus, X, Tag, Target, History } from "lucide-react";
+import { ArrowLeft, Plus, X, Tag, Target, History } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 
 const NoteEditor = lazy(() =>
@@ -17,7 +17,6 @@ import { useNote } from "@/hooks/useNotes";
 import { useGoals } from "@/hooks/useGoals";
 import { useNoteVersions } from "@/hooks/useNoteVersions";
 import { NoteVersionsSheet } from "@/components/notes/NoteVersionsSheet";
-import { SidebarTrigger } from "@/components/ui/sidebar";
 import type { Id } from "@/convex/_generated/dataModel";
 import type { TagSlug, TagCategory } from "@/types/tags";
 import {
@@ -30,7 +29,7 @@ export const NoteEditorPage = () => {
   const { note, updateNote } = useNote(noteId as Id<"notes"> | undefined);
   const { versions } = useNoteVersions(noteId as Id<"notes"> | undefined);
   const [versionsSheetOpen, setVersionsSheetOpen] = useState(false);
-  const titleDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingTitleSave = useRef<{ timer: ReturnType<typeof setTimeout>; save: () => void } | null>(null);
 
   // Tag & Goal Manager State
   const [tagPopoverOpen, setTagPopoverOpen] = useState(false);
@@ -60,9 +59,13 @@ export const NoteEditorPage = () => {
 
   useEffect(() => {
     return () => {
-      if (titleDebounceRef.current) clearTimeout(titleDebounceRef.current);
+      if (!pendingTitleSave.current) return;
+      const { timer, save } = pendingTitleSave.current;
+      pendingTitleSave.current = null;
+      clearTimeout(timer);
+      save();
     };
-  }, []);
+  }, [noteId]);
 
   if (!noteId) {
     return <Navigate to="/app/notes" replace />;
@@ -88,12 +91,17 @@ export const NoteEditorPage = () => {
   }
 
   const handleTitleChange = (value: string) => {
-    if (titleDebounceRef.current) clearTimeout(titleDebounceRef.current);
-    titleDebounceRef.current = setTimeout(() => {
+    if (pendingTitleSave.current) clearTimeout(pendingTitleSave.current.timer);
+    const save = () => {
       updateNote({ noteId: note._id, title: value }).catch(() => {
         toast.error("No se pudo guardar el título");
       });
+    };
+    const timer = setTimeout(() => {
+      pendingTitleSave.current = null;
+      save();
     }, 500);
+    pendingTitleSave.current = { timer, save };
   };
 
   const handleBodySave = (body: string) => {
@@ -138,27 +146,22 @@ export const NoteEditorPage = () => {
   return (
     <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
       {/* Mobile Header */}
-      <header className="md:hidden flex h-12 items-center border-b px-4 shrink-0 bg-background/95 backdrop-blur z-10 gap-2">
-        <SidebarTrigger className="-ml-2 shrink-0 text-muted-foreground hover:text-foreground" />
-        <span className="text-sm font-medium text-muted-foreground truncate flex-1">{note.title}</span>
-        <button
-          type="button"
-          onClick={() => setVersionsSheetOpen(true)}
-          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-muted text-muted-foreground hover:text-foreground text-xs font-semibold border border-border"
-          title="Historial de versiones"
-        >
-          <History className="h-3 w-3 text-primary" />
-          <span>{versions?.length ?? 0}</span>
-        </button>
+      <header className="hidden shrink-0 items-center border-b px-4 app-mobile:flex">
+        <Link to="/app/notes" className="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-medium text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+          <ArrowLeft aria-hidden="true" className="size-4" />
+          Volver a Notas
+        </Link>
       </header>
 
       {/* Title & Tag Section */}
-      <div className="px-8 pt-6 pb-4 border-b border-border shrink-0 flex flex-col gap-2 bg-card/20">
+      <div className="px-4 sm:px-8 pt-4 md:pt-6 pb-4 border-b border-border shrink-0 flex flex-col gap-2 bg-card/20">
         <input
+          key={note._id}
           type="text"
           defaultValue={note.title}
           onChange={(e) => handleTitleChange(e.target.value)}
           placeholder="Título de la nota"
+          aria-label="Título de la nota"
           className="w-full bg-transparent font-serif text-2xl font-semibold tracking-tight text-foreground placeholder:text-muted-foreground/50 focus:outline-none"
         />
 
