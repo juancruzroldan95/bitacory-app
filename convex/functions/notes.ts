@@ -1,3 +1,5 @@
+import type { Id } from "../_generated/dataModel";
+import type { MutationCtx } from "../_generated/server";
 import { v } from "convex/values";
 import { mutation, query, internalQuery, internalMutation } from "../_generated/server";
 import { getAuthUserId } from "@convex-dev/auth/server";
@@ -94,6 +96,28 @@ export const getByIds = internalQuery({
   },
 });
 
+export function insertNote(
+  ctx: MutationCtx,
+  userId: Id<"users">,
+  { tags, ...fields }: {
+    title: string;
+    body: string;
+    tags?: string[];
+    goalId?: Id<"goals">;
+    prompt?: string;
+    revisit?: string;
+    source?: Id<"notes">;
+    automatic?: boolean;
+  },
+) {
+  return ctx.db.insert("notes", {
+    ...fields,
+    userId,
+    tags: tags?.slice(0, 10),
+    updatedAt: Date.now(),
+  });
+}
+
 export const create = mutation({
   args: {
     prompt: journalFields.prompt,
@@ -112,17 +136,7 @@ export const create = mutation({
     if (prompt && prompt.length > 500) throw new Error("Invalid prompt");
     if (revisit !== undefined && !validDay(revisit)) throw new Error("Invalid date");
     if (source && (await ctx.db.get(source))?.userId !== userId) throw new Error("Note not found");
-    return ctx.db.insert("notes", {
-      userId,
-      prompt,
-      revisit,
-      source,
-      title,
-      body,
-      tags: tags?.slice(0, 10),
-      goalId,
-      updatedAt: Date.now(),
-    });
+    return insertNote(ctx, userId, { title, body, tags, goalId, prompt, revisit, source });
   },
 });
 
@@ -230,14 +244,7 @@ export const internalCreate = internalMutation({
   },
   returns: v.id("notes"),
   handler: async (ctx, { userId, title, body, tags }) => {
-    return ctx.db.insert("notes", {
-      userId,
-      title,
-      body,
-      automatic: true,
-      tags: tags?.slice(0, 10),
-      updatedAt: Date.now(),
-    });
+    return insertNote(ctx, userId, { title, body, tags, automatic: true });
   },
 });
 

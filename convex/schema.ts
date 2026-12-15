@@ -30,6 +30,14 @@ const applicationTables = {
     factors: v.array(v.string()),
     comment: v.string(),
   }).index("by_user_day", ["userId","day"]),
+  mcpKeys: defineTable({
+    userId: v.id("users"),
+    keyHash: v.string(),
+    expiresAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_hash", ["keyHash"]),
+
   notes: defineTable({
     ...journalFields,
     userId: v.id("users"),
