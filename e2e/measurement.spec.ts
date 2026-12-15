@@ -284,14 +284,35 @@ test("journal disclosures, motion settings and help work in both navigation layo
     await expect(trigger).toHaveAttribute("aria-expanded", "true");
     const panel = page.locator(".journal-disclosure[data-state=open]");
     await expect(panel).toBeVisible();
-    await expect(panel).toHaveCSS("animation-name", "none");
+    await expect(panel).toHaveCSS("transition-duration", "0s");
     await page.keyboard.press("Space");
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
   }
   await page.emulateMedia({ reducedMotion: "no-preference" });
+  for (const label of [/Mis respuestas/, /Ver las preguntas/]) {
+    const trigger = page.getByRole("button", { name: label });
+    await trigger.click();
+    const heights = await trigger.evaluate(async (button) => {
+      const panel = document.getElementById(button.getAttribute("aria-controls")!)!;
+      const settle = () => Promise.all(panel.getAnimations().map((animation) => animation.finished));
+      await settle();
+      const full = panel.offsetHeight;
+      button.click();
+      await new Promise(requestAnimationFrame);
+      for (const animation of panel.getAnimations()) {
+        animation.currentTime = Number(animation.effect!.getTiming().duration) / 2;
+      }
+      const halfway = panel.offsetHeight;
+      await settle();
+      return { full, halfway, closed: panel.offsetHeight };
+    });
+    expect(heights.halfway).toBeGreaterThan(0);
+    expect(heights.halfway).toBeLessThan(heights.full);
+    expect(heights.closed).toBe(0);
+  }
   for (const width of [1280, 375]) {
     await page.setViewportSize({ width, height: 820 });
-    await page.getByRole("button", { name: width === 375 ? "Más" : /Usuario/ }).click();
+    await page.getByRole("button", { name: width === 375 ? /^Más$/ : /Usuario/ }).click();
     await page.getByRole("menuitem", { name: "Configuración" }).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByRole("tab", { name: "Conexiones" }).click();
