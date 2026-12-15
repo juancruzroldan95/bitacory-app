@@ -2,7 +2,7 @@ import { expect, test, vi } from "vitest";
 import { generateText } from "ai";
 import { makeT } from "../../testUtils";
 import { api } from "../_generated/api";
-import { journeys } from "../journalContent";
+import { journeys, questions } from "../journalContent";
 
 vi.mock("ai", () => ({
   generateText: vi.fn(async () => ({ text: "Una reflexión de prueba" })),
@@ -41,25 +41,64 @@ test("check-ins are private, editable and validated by calendar date", async () 
   expect(await b.query(journal.month, month)).toEqual([]);
   expect(await t.query(journal.month, month)).toEqual([]);
 });
-test("journeys resume empty steps, require writing, and recover after deletion", async () => {
-  const { t, a, b } = await setup();
-  const first = { journey: journeys[0].id, step: 0 };
-  const next = { ...first, step: 1 };
-  await expect(t.mutation(journal.nextStep, first)).rejects.toThrow();
-  const noteId = await a.mutation(journal.nextStep, first);
-  expect(await a.mutation(journal.nextStep, first)).toBe(noteId);
-  await a.mutation(notes.update, { noteId, body: "  " });
-  await expect(a.mutation(journal.nextStep, next)).rejects.toThrow();
-  await a.mutation(notes.update, { noteId, body: "Un rato para mí" });
-  expect((await a.query(journal.history, page)).page).toMatchObject([
-    { written: true, prompt: journeys[0].steps[0] },
-  ]);
-  expect((await b.query(journal.history, page)).page).toEqual([]);
-  await expect(b.mutation(journal.nextStep, next)).rejects.toThrow();
-  const second = await a.mutation(journal.nextStep, next);
-  await a.mutation(notes.remove, { noteId });
-  expect(await a.mutation(journal.nextStep, first)).not.toBe(noteId);
-  expect(await a.mutation(journal.nextStep, next)).toBe(second);
+test("answers stay out of notes and can only be read, edited or removed by their owner", async () => {
+  const { a, b, t } = await setup();
+  const input = {
+    day: "2026-12-15",
+    target: { kind: "daily" as const, prompt: questions[0] },
+    body: "Un rato de lectura",
+  };
+  await expect(t.mutation(journal.saveAnswer, input)).rejects.toThrow();
+  await expect(
+    a.mutation(journal.saveAnswer, { ...input, body: " " }),
+  ).rejects.toThrow();
+  const id = await a.mutation(journal.saveAnswer, input);
+  await expect(a.mutation(journal.saveAnswer, input)).rejects.toThrow();
+  expect(await a.query(notes.list, {})).toEqual([]);
+  expect((await a.query(journal.history, page)).page).toEqual([]);
+  expect((await b.query(journal.answers, page)).page).toEqual([]);
+  expect(await b.query(journal.getAnswer, { id })).toBeNull();
+  expect(await t.query(journal.getAnswer, { id })).toBeNull();
+  const [{ updated }] = (await a.query(journal.answers, page)).page;
+  const edit = {
+    ...input,
+    target: { kind: "edit" as const, id, updated },
+    body: "Otra respuesta",
+  };
+  await expect(b.mutation(journal.saveAnswer, edit)).rejects.toThrow();
+  await expect(
+    b.mutation(journal.removeAnswer, { id, updated }),
+  ).rejects.toThrow();
+  await expect(
+    b.action(journal.reflect, {
+      scope: "week",
+      selection: [{ answerId: id, updated }],
+    }),
+  ).rejects.toThrow();
+  await a.mutation(journal.saveAnswer, edit);
+  await expect(a.mutation(journal.saveAnswer, edit)).rejects.toThrow();
+  const saved = await a.query(journal.getAnswer, { id });
+  expect(saved?.body).toBe(edit.body);
+  await a.mutation(journal.removeAnswer, { id, updated: saved!.updatedAt });
+  expect(await a.query(journal.getAnswer, { id })).toBeNull();
+});
+test("journeys require answered steps and resume after deletion", async () => {
+  const { a, b } = await setup();
+  const first = {
+    day: "2026-12-15",
+    body: "Un rato para mí",
+    target: { kind: "journey" as const, journey: journeys[0].id, step: 0 },
+  };
+  const second = { ...first, target: { ...first.target, step: 1 } };
+  await expect(a.mutation(journal.saveAnswer, second)).rejects.toThrow();
+  const id = await a.mutation(journal.saveAnswer, first);
+  await expect(b.mutation(journal.saveAnswer, second)).rejects.toThrow();
+  await a.mutation(journal.saveAnswer, second);
+  const saved = await a.query(journal.getAnswer, { id });
+  expect(saved?.prompt).toBe(journeys[0].steps[0]);
+  await a.mutation(journal.removeAnswer, { id, updated: saved!.updatedAt });
+  expect(await a.mutation(journal.saveAnswer, first)).not.toBe(id);
+  expect(await a.query(notes.list, {})).toEqual([]);
 });
 test("links are private and removed notes do not appear in replies", async () => {
   const { a, b } = await setup();

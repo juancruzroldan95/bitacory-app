@@ -3,7 +3,7 @@ import { Angry, Frown, Meh, Smile, Laugh } from "lucide-react";
 import { toast } from "sonner";
 import { influences, moods } from "@/convex/journalContent";
 import type { Doc } from "@/convex/_generated/dataModel";
-import { useSaveMood, type Writer } from "@/hooks/useJournal";
+import { useSaveMood, type AnswerWriter } from "@/hooks/useJournal";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -12,9 +12,8 @@ const faces = [Angry, Frown, Meh, Smile, Laugh];
 export function Mood({
   day,
   saved,
-  write,
-  busy,
-}: Writer & { day: string; saved?: Doc<"checkIns"> }) {
+  answer,
+}: AnswerWriter & { day: string; saved?: Doc<"checkIns"> }) {
   const [choice, setChoice] = useState<number>();
   const [factors, setFactors] = useState(saved?.factors ?? []);
   const [comment, setComment] = useState(saved?.comment ?? "");
@@ -112,10 +111,9 @@ export function Mood({
           <p className="font-serif">{moods[saved.mood][1]}</p>
           <Button
             variant="outline"
-            disabled={busy}
             onClick={() =>
-              write({
-                title: "Cómo me siento hoy",
+              answer({
+                kind: "mood",
                 prompt: moods[saved.mood][1],
               })
             }

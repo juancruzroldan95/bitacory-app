@@ -1,6 +1,12 @@
 import { useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useMonth, type Entry, type Writer } from "@/hooks/useJournal";
+import {
+  useMonth,
+  type Answer,
+  type AnswerWriter,
+  type Entry,
+  type Writer,
+} from "@/hooks/useJournal";
 import { moods } from "@/convex/journalContent";
 import { Button } from "@/components/ui/button";
 import { formatDay, localDay } from "./dates";
@@ -8,9 +14,12 @@ import { formatDay, localDay } from "./dates";
 export function Calendar({
   today,
   entries,
+  answers,
+  answer,
   write,
   busy,
-}: Writer & { today: string; entries: Entry[] }) {
+}: Writer &
+  AnswerWriter & { answers: Answer[]; today: string; entries: Entry[] }) {
   const [selected, setSelected] = useState(today);
   const month = selected.slice(0, 7);
   const records = useMonth(month);
@@ -20,8 +29,11 @@ export function Calendar({
   const start = (first.getDay() + 6) % 7;
   const length = new Date(year, index + 1, 0).getDate();
   const dates = entries.map((n) => localDay(new Date(n.date)));
-  const days = new Set(dates.filter((d) => d.startsWith(month)));
+  const days = new Set(
+    [...dates, ...answers.map((a) => a.day)].filter((d) => d.startsWith(month)),
+  );
   const record = records?.find((r) => r.day === selected);
+  const responses = answers.filter((a) => a.day === selected);
   const notes = entries.filter((_, i) => dates[i] === selected);
   return (
     <section className="space-y-3">
@@ -107,8 +119,8 @@ export function Calendar({
             days.size +
             (days.size === 1 ? " día" : " días") +
             " este mes."}{" "}
-        {entries.length} {entries.length === 1 ? "reflexión" : "reflexiones"} en
-        total.
+        {answers.length} {answers.length === 1 ? "respuesta" : "respuestas"} y{" "}
+        {entries.length} {entries.length === 1 ? "nota" : "notas"} en total.
       </p>
       <div
         aria-live="polite"
@@ -121,6 +133,17 @@ export function Calendar({
             <p className="whitespace-pre-line">{record.comment}</p>
           </>
         )}
+        {!!responses.length && <strong>Respuestas</strong>}
+        {responses.map((a) => (
+          <button
+            className="py-1 text-left underline underline-offset-4"
+            key={a.id}
+            onClick={() => answer(a)}
+          >
+            {a.prompt}
+          </button>
+        ))}
+        {!!notes.length && <strong>Notas</strong>}
         {notes.map((n) => (
           <button
             key={n.id}
@@ -131,7 +154,7 @@ export function Calendar({
             {n.title || "Sin título"}
           </button>
         ))}
-        {records && !record && !notes.length && (
+        {records && !record && !responses.length && !notes.length && (
           <p>Sin registros para este día.</p>
         )}
       </div>

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Check, ChevronRight } from "lucide-react";
 import { journeys } from "@/convex/journalContent";
-import type { Entry, Writer } from "@/hooks/useJournal";
+import type { Answer, AnswerWriter } from "@/hooks/useJournal";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -15,23 +15,22 @@ import { Reflection } from "./Reflection";
 
 export function Journeys({
   entries,
-  write,
-  busy,
-}: Writer & { entries: Entry[] }) {
+  answer,
+}: AnswerWriter & { entries: Answer[] }) {
   const [selected, select] = useState<string>();
   const [open, setOpen] = useState(false);
   const paths = journeys.map((path) => {
-    const notes = entries
+    const answers = entries
       .filter((n) => n.journey === path.id)
       .sort((a, b) => (a.step ?? 0) - (b.step ?? 0));
     const step = path.steps.findIndex(
-      (_, i) => !notes.some((n) => n.step === i && n.written),
+      (_, i) => !answers.some((n) => n.step === i),
     );
     return {
       ...path,
-      notes,
+      answers,
       step,
-      count: notes.filter((n) => n.written).length,
+      count: answers.length,
     };
   });
   const latest = entries
@@ -73,7 +72,7 @@ export function Journeys({
                 >
                   {p.title}
                   <span className="shrink-0 text-xs">
-                    {p.notes.length ? p.count + " de " : ""}
+                    {p.answers.length ? p.count + " de " : ""}
                     {p.steps.length} días
                   </span>
                 </button>
@@ -89,7 +88,7 @@ export function Journeys({
             key={s}
             className={
               "h-1.5 flex-1 rounded-full " +
-              (current.notes.some((n) => n.step === i && n.written)
+              (current.answers.some((n) => n.step === i)
                 ? "bg-primary"
                 : "bg-muted")
             }
@@ -99,7 +98,7 @@ export function Journeys({
       {complete ? (
         <>
           <p>Completaste los {current.steps.length} días.</p>
-          <Reflection journey entries={current.notes} />
+          <Reflection journey entries={current.answers} />
         </>
       ) : (
         <>
@@ -109,25 +108,34 @@ export function Journeys({
           <p className="font-serif">{current.steps[current.step]}</p>
           <Button
             variant="outline"
-            disabled={busy}
-            onClick={() => write({ journey: current.id, step: current.step })}
+            onClick={() =>
+              answer({
+                kind: "journey",
+                journey: current.id,
+                step: current.step,
+              })
+            }
           >
-            {current.notes.length ? "Continuar" : "Empezar recorrido"}
+            {current.answers.length ? "Continuar" : "Empezar recorrido"}
           </Button>
         </>
       )}
       <details key={current.id} className="text-sm">
         <summary className="cursor-pointer py-2">Ver las preguntas</summary>
         {current.steps.map((question, i) => {
-          const note = current.notes.find((n) => n.step === i);
+          const existing = current.answers.find((n) => n.step === i);
           return (
             <button
               key={question}
-              disabled={busy || (!note && i !== current.step)}
-              onClick={() => write({ journey: current.id, step: i })}
+              disabled={!existing && i !== current.step}
+              onClick={() =>
+                answer(
+                  existing ?? { kind: "journey", journey: current.id, step: i },
+                )
+              }
               className="flex w-full items-start gap-2 rounded-lg p-2 text-left enabled:hover:bg-muted disabled:text-foreground/70"
             >
-              {note?.written ? (
+              {existing ? (
                 <Check aria-label="Completado" className="size-5 shrink-0" />
               ) : (
                 <span className="w-5 shrink-0">{i + 1}</span>

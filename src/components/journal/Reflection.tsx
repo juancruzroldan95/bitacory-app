@@ -1,6 +1,11 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { useReflection, type Entry } from "@/hooks/useJournal";
+import {
+  useReflection,
+  useAnswer,
+  type Answer,
+  type Entry,
+} from "@/hooks/useJournal";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -16,7 +21,7 @@ export function Reflection({
   entries,
   journey = false,
 }: {
-  entries: Entry[];
+  entries: (Entry | Answer)[];
   journey?: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -24,7 +29,11 @@ export function Reflection({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button variant="outline" disabled={!entries.length}>
-          {journey ? "Reflexionar sobre el recorrido" : "Elegir notas"}
+          {journey
+            ? "Reflexionar sobre el recorrido"
+            : entries[0]?.kind === "note"
+              ? "Elegir notas"
+              : "Elegir respuestas"}
         </Button>
       </DialogTrigger>
       {open && <Selection entries={entries} journey={journey} />}
@@ -36,10 +45,10 @@ function Selection({
   entries,
   journey,
 }: {
-  entries: Entry[];
+  entries: (Entry | Answer)[];
   journey: boolean;
 }) {
-  const [selected, setSelected] = useState<Entry[]>([]);
+  const [selected, setSelected] = useState<(Entry | Answer)[]>([]);
   const [result, setResult] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState(false);
@@ -53,7 +62,11 @@ function Selection({
     try {
       setResult(
         await reflect({
-          selection: selected.map(({ id, updated }) => ({ id, updated })),
+          selection: selected.map((n) =>
+            n.kind === "note"
+              ? { id: n.id, updated: n.updated }
+              : { answerId: n.id, updated: n.updated },
+          ),
           scope: journey ? "journey" : "week",
         }),
       );
@@ -72,7 +85,7 @@ function Selection({
         <DialogDescription>
           {result
             ? "Reflexión generada con IA. Podés copiarla antes de cerrar."
-            : "Al generar la reflexión se envían a OpenAI el título, la consigna y el texto de las notas que marques. Elegí hasta 14. La respuesta no se guarda."}
+            : "Al generar la reflexión se envían a OpenAI solo los textos que marques y sus títulos o preguntas. Elegí hasta 14. La respuesta no se guarda."}
         </DialogDescription>
       </DialogHeader>
       {result ? (
@@ -103,25 +116,33 @@ function Selection({
                     <span className="wrap-anywhere">
                       {n.title || "Sin título"}
                       <small className="block">
-                        {formatDay(localDay(new Date(n.date)))}
+                        {formatDay(
+                          n.kind === "note"
+                            ? localDay(new Date(n.date))
+                            : n.day,
+                        )}
                       </small>
                     </span>
                   </label>
-                  <Link
-                    className="underline"
-                    target="_blank"
-                    rel="noopener"
-                    to={"/app/notes/" + n.id}
-                  >
-                    Leer
-                  </Link>
+                  {n.kind === "note" ? (
+                    <Link
+                      className="underline"
+                      target="_blank"
+                      rel="noopener"
+                      to={"/app/notes/" + n.id}
+                    >
+                      Leer
+                    </Link>
+                  ) : (
+                    <AnswerPreview entry={n} />
+                  )}
                 </div>
               );
             })}
           </div>
           {changed && (
             <Button variant="outline" onClick={() => setSelected([])}>
-              Cambió una nota. Volver a elegir
+              Cambió el contenido. Volver a elegir
             </Button>
           )}
           {error && (
@@ -139,5 +160,28 @@ function Selection({
         </>
       )}
     </DialogContent>
+  );
+}
+
+function AnswerPreview({ entry }: { entry: Answer }) {
+  const [open, setOpen] = useState(false);
+  const data = useAnswer(open ? entry.id : undefined);
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <button className="underline">Leer</button>
+      </DialogTrigger>
+      <DialogContent className="max-h-[80dvh] overflow-auto">
+        <DialogHeader>
+          <DialogTitle>{entry.prompt}</DialogTitle>
+          <DialogDescription>{formatDay(entry.day)}</DialogDescription>
+        </DialogHeader>
+        <p className="font-serif whitespace-pre-wrap wrap-anywhere">
+          {data === undefined
+            ? "Cargando…"
+            : (data?.body ?? "Respuesta no disponible")}
+        </p>
+      </DialogContent>
+    </Dialog>
   );
 }

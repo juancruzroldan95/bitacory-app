@@ -8,10 +8,13 @@ import {
   useJournal,
   useMonth,
   type Entry,
+  type Answer,
+  type Question,
   type Writer,
 } from "@/hooks/useJournal";
 import { useNote } from "@/hooks/useNotes";
 import { useProfile } from "@/hooks/useProfile";
+import { AnswerDialog, AnswerHistory } from "@/components/journal/Answers";
 import { Mood } from "@/components/journal/Mood";
 import { Journeys } from "@/components/journal/Journeys";
 import { Calendar } from "@/components/journal/Calendar";
@@ -131,15 +134,27 @@ export default function TodayPage() {
 
 function Today({ today, name }: { today: string; name?: string }) {
   const [offset, setOffset] = useState(0);
-  const { entries, loading, write, busy } = useJournal();
+  const { entries, answers, loading, write, busy } = useJournal();
   const records = useMonth(today.slice(0, 7));
   const saved = records?.find((r) => r.day === today);
-  const chosen = entries.find(
-    (n) =>
-      n.prompt &&
-      questions.includes(n.prompt) &&
-      localDay(new Date(n.date)) === today,
+  const [editing, setEditing] = useState<Answer | Question>();
+  const ordered = [...answers].sort(
+    (a, b) => b.day.localeCompare(a.day) || b.updated - a.updated,
   );
+  const chosen = ordered.find(
+    (n) =>
+      n.kind === "daily" && n.day === today && questions.includes(n.prompt),
+  );
+  function answer(item: Question | Answer) {
+    if ("id" in item || item.kind === "journey") setEditing(item);
+    else
+      setEditing(
+        ordered.find(
+          (n) =>
+            n.kind === item.kind && n.day === today && n.prompt === item.prompt,
+        ) ?? item,
+      );
+  }
   const start = chosen?.prompt
     ? questions.indexOf(chosen.prompt)
     : Date.parse(today) / 86400000;
@@ -151,13 +166,16 @@ function Today({ today, name }: { today: string; name?: string }) {
       localDay(new Date(n.date)) >= weekStart &&
       localDay(new Date(n.date)) <= today,
   );
-  const response = entries.find(
-    (n) => n.prompt === prompt && localDay(new Date(n.date)) === today,
+  const response = ordered.find(
+    (n) => n.kind === "daily" && n.day === today && n.prompt === prompt,
+  );
+  const recentAnswers = ordered.filter(
+    (n) => n.day >= weekStart && n.day <= today,
   );
   const writer = { write, busy };
   return (
     <>
-      <section className="space-y-4 rounded-3xl bg-primary/8 p-5 sm:space-y-6 sm:p-9 dark:bg-primary/15">
+      <section className="space-y-4 border-b pt-2 pb-6 sm:space-y-6 sm:pt-5 sm:pb-9">
         {name && <p className="font-medium wrap-anywhere">Hola, {name}</p>}
         <h2
           aria-live="polite"
@@ -169,14 +187,10 @@ function Today({ today, name }: { today: string; name?: string }) {
           <Button
             className="min-h-11"
             disabled={busy}
-            onClick={() => write(response ?? { title: prompt, prompt })}
+            onClick={() => answer({ kind: "daily", prompt })}
           >
             <Feather />
-            {response?.written
-              ? "Leer mi respuesta"
-              : response
-                ? "Seguir escribiendo"
-                : "Empezar a escribir"}
+            {response ? "Leer mi respuesta" : "Responder"}
           </Button>
           <Button
             className="min-h-11 px-2 text-foreground transition-none"
@@ -190,7 +204,18 @@ function Today({ today, name }: { today: string; name?: string }) {
             </span>
           </Button>
         </div>
+        {!loading && <AnswerHistory entries={ordered} answer={answer} />}
       </section>
+      {editing && (
+        <AnswerDialog
+          today={today}
+          item={editing}
+          close={() => {
+            setEditing(undefined);
+            setOffset(0);
+          }}
+        />
+      )}
       <div className="grid gap-8 lg:grid-cols-[1.3fr_1fr] lg:gap-14">
         <div className="min-w-0 space-y-7 [&>section+section]:border-t [&>section+section]:pt-6">
           {records ? (
@@ -198,7 +223,7 @@ function Today({ today, name }: { today: string; name?: string }) {
               key={saved?._id ?? "new"}
               day={today}
               saved={saved}
-              {...writer}
+              answer={answer}
             />
           ) : (
             <Skeleton className="h-24" />
@@ -207,18 +232,23 @@ function Today({ today, name }: { today: string; name?: string }) {
             <Skeleton className="h-40" />
           ) : (
             <>
-              <Journeys entries={entries} {...writer} />
+              <Journeys entries={answers} answer={answer} />
               <Memories entries={written} today={today} {...writer} />
               <section className="space-y-3">
                 <h2 className="font-heading text-xl font-semibold">
                   Tu semana en perspectiva
                 </h2>
                 <p className="text-sm leading-relaxed">
-                  {recent.length
-                    ? "Elegí qué notas de los últimos siete días querés compartir con la IA para recibir una reflexión y una pregunta."
-                    : "Cuando escribas una nota, vas a poder elegir si querés compartirla con la IA para reflexionar sobre tu semana."}
+                  {recent.length || recentAnswers.length
+                    ? "Elegí qué querés compartir de los últimos siete días para recibir una reflexión de la IA."
+                    : "Cuando escribas una nota o respondas una pregunta, vas a poder elegir si querés compartirla con la IA."}
                 </p>
-                {recent.length > 0 && <Reflection entries={recent} />}
+                <div className="flex flex-wrap gap-2">
+                  {recentAnswers.length > 0 && (
+                    <Reflection entries={recentAnswers} />
+                  )}
+                  {recent.length > 0 && <Reflection entries={recent} />}
+                </div>
               </section>
             </>
           )}
@@ -227,7 +257,13 @@ function Today({ today, name }: { today: string; name?: string }) {
           {loading ? (
             <Skeleton className="h-72" />
           ) : (
-            <Calendar today={today} entries={written} {...writer} />
+            <Calendar
+              answers={answers}
+              answer={answer}
+              today={today}
+              entries={written}
+              {...writer}
+            />
           )}
         </div>
       </div>

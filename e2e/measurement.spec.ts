@@ -9,8 +9,9 @@ function testToken() {
 }
 
 async function mockConvex(context: BrowserContext, baseURL: string, cancelled = false) {
-  const notes: { _id: string; title: string; body: string; prompt?: string; updatedAt: number }[] = [];
+  const answers: { id: string; day: string; kind: string; prompt: string; updated: number }[] = [];
   await context.routeWebSocket("wss://bitacory-test.convex.cloud/**", (socket) => {
+    let answerQuery: number | undefined;
     let version = { querySet: 0, identity: 0, ts: timestamp };
 
     socket.onMessage((wire) => {
@@ -20,31 +21,21 @@ async function mockConvex(context: BrowserContext, baseURL: string, cancelled = 
           message.type === "ModifyQuerySet"
             ? message.modifications
                 .filter((query: { type: string }) => query.type === "Add")
-                .map(({ queryId, udfPath }: { queryId: number; udfPath: string }) => ({
-                  type: "QueryUpdated",
-                  queryId,
-                  value:
-                    udfPath === "functions/notes:get"
-                      ? (notes.at(-1) ?? null)
-                      : udfPath.endsWith(":history")
-                        ? {
-                            page: notes.map((n) => ({
-                              id: n._id,
-                              title: n.title,
-                              prompt: n.prompt,
-                              date: n.updatedAt,
-                              updated: n.updatedAt,
-                              written: !!n.body,
-                            })),
-                            isDone: true,
-                            continueCursor: "",
-                          }
+                .map(({ queryId, udfPath }: { queryId: number; udfPath: string }) => {
+                  if (udfPath.endsWith(":answers")) answerQuery = queryId;
+                  return {
+                    type: "QueryUpdated",
+                    queryId,
+                    value:
+                      udfPath.endsWith(":answers") || udfPath.endsWith(":history")
+                        ? { page: udfPath.endsWith(":answers") ? answers : [], isDone: true, continueCursor: "" }
                         : udfPath.endsWith(":list") || udfPath.endsWith(":month") || udfPath.endsWith(":replies")
                           ? []
                           : null,
-                  logLines: [],
-                  journal: null,
-                }))
+                    logLines: [],
+                    journal: null,
+                  };
+                })
             : [];
         const endVersion = {
           ...version,
@@ -56,26 +47,37 @@ async function mockConvex(context: BrowserContext, baseURL: string, cancelled = 
         version = endVersion;
       }
 
-      if (
-        message.type === "Mutation" &&
-        ["functions/notes:create", "functions/notes:update"].includes(message.udfPath)
-      ) {
-        const create = message.udfPath === "functions/notes:create";
-        if (create) notes.push({ ...message.args[0], _id: "fixture-note", updatedAt: Date.now() });
-        else Object.assign(notes.at(-1)!, message.args[0]);
+      if (message.type === "Mutation" && message.udfPath === "functions/journal:saveAnswer") {
+        const { target, day } = message.args[0];
+        answers.push({ ...target, day, id: "fixture-answer", updated: Date.now() });
         const ts = Buffer.from(new BigUint64Array([BigInt(message.requestId + 1)]).buffer).toString("base64");
         socket.send(
           JSON.stringify({
             type: "MutationResponse",
             requestId: message.requestId,
             success: true,
-            result: create ? "fixture-note" : null,
+            result: "fixture-answer",
             ts,
             logLines: [],
           }),
         );
         const endVersion = { ...version, ts };
-        socket.send(JSON.stringify({ type: "Transition", startVersion: version, endVersion, modifications: [] }));
+        socket.send(
+          JSON.stringify({
+            type: "Transition",
+            startVersion: version,
+            endVersion,
+            modifications: [
+              {
+                type: "QueryUpdated",
+                queryId: answerQuery,
+                value: { page: answers, isDone: true, continueCursor: "" },
+                logLines: [],
+                journal: null,
+              },
+            ],
+          }),
+        );
         version = endVersion;
       }
       if (message.type === "Action" && message.udfPath === "auth:signIn") {
@@ -107,9 +109,10 @@ async function captureEvents(context: BrowserContext) {
   await context.exposeBinding("recordMeasurement", (_, name: string, parameters: Record<string, unknown>) => {
     events.push({ name, parameters });
   });
-  await context.route("https://www.googletagmanager.com/gtag/js?*", (route) => route.fulfill({
-    contentType: "application/javascript",
-    body: `
+  await context.route("https://www.googletagmanager.com/gtag/js?*", (route) =>
+    route.fulfill({
+      contentType: "application/javascript",
+      body: `
       const queue = window.dataLayer;
       const push = queue.push.bind(queue);
       function receive(entry) {
@@ -121,7 +124,8 @@ async function captureEvents(context: BrowserContext) {
       queue.forEach(receive);
       queue.push = (...items) => { items.forEach(receive); return push(...items); };
     `,
-  }));
+    }),
+  );
   return events;
 }
 
@@ -211,7 +215,7 @@ test("Hoy starts with a daily prompt and offers mood, journeys and templates", a
   ] as const) {
     await page.setViewportSize({ width, height });
     await page.emulateMedia({ colorScheme });
-    await expect(page.getByRole("button", { name: "Empezar a escribir" })).toBeInViewport();
+    await expect(page.getByRole("button", { name: "Responder", exact: true })).toBeInViewport();
     await expect(page.locator("[data-mobile-nav]")).toHaveCount(width === 375 ? 1 : 0);
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ animations: "disabled", path: testInfo.outputPath("today-" + width + ".png") });
@@ -220,13 +224,14 @@ test("Hoy starts with a daily prompt and offers mood, journeys and templates", a
   await page.getByRole("button", { name: "Otra pregunta" }).click();
   await expect(prompt).not.toHaveText(initial);
   const chosen = await prompt.innerText();
-  await page.getByRole("button", { name: "Empezar a escribir" }).click();
-  await expect(page.getByRole("complementary").filter({ hasText: chosen })).toBeVisible();
-  await page.locator(".tiptap").fill("Un rato de lectura.");
-  await page.getByRole("link", { name: "Volver a Hoy" }).click();
+  await page.getByRole("button", { name: "Responder", exact: true }).click();
+  await expect(page.getByRole("dialog")).toContainText(chosen);
+  await page.getByRole("textbox", { name: "Tu respuesta" }).fill("Un rato de lectura.");
+  await page.getByRole("button", { name: "Guardar respuesta" }).click();
   await expect(prompt).toHaveText(chosen);
+  await expect(page.getByText("Mis respuestas (1)")).toBeVisible();
   await expect(page.getByRole("button", { name: "Leer mi respuesta" })).toBeVisible();
-  await page.getByRole("button", { name: "Elegir notas" }).click();
+  await page.getByRole("button", { name: "Elegir respuestas" }).click();
   const generate = page.getByRole("button", { name: "Generar reflexión con IA" });
   await expect(generate).toBeDisabled();
   await page.getByRole("checkbox").check();
@@ -242,6 +247,7 @@ test("Hoy starts with a daily prompt and offers mood, journeys and templates", a
   await page.getByRole("button", { name: "Mes anterior" }).click();
   await expect(page.getByRole("button", { name: "Mes siguiente" })).toBeEnabled();
   await page.getByRole("link", { name: "Notas", exact: true }).click();
+  await expect(page.getByText("Todavía no tenés notas")).toBeVisible();
   await page.getByRole("button", { name: "Nueva nota" }).click();
   await page.getByRole("button", { name: /Carta a mi yo del futuro/ }).click();
   await expect(page.getByRole("button", { name: "Escribir mi carta" })).toBeDisabled();

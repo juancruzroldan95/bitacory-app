@@ -6,7 +6,13 @@ import { v } from "convex/values";
 import { api } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
 import { action, mutation, query } from "../_generated/server";
-import { influences, journeys, moods, validDay } from "../journalContent";
+import {
+  influences,
+  journeys,
+  moods,
+  questions,
+  validDay,
+} from "../journalContent";
 
 export const saveMood = mutation({
   args: {
@@ -75,8 +81,7 @@ export const history = query({
         date: n.writtenAt ?? n._creationTime,
         updated: n.updatedAt,
         written: !n.automatic && !!n.body.trim(),
-        journey: n.journey,
-        step: n.step,
+        kind: "note" as const,
         revisit: n.revisit,
         prompt: n.prompt,
       })),
@@ -84,38 +89,137 @@ export const history = query({
   },
 });
 
-export const nextStep = mutation({
-  args: { journey: v.string(), step: v.number() },
-  returns: v.id("notes"),
-  handler: async (ctx, { journey, step }) => {
+export const answers = query({
+  args: { paginationOpts: paginationOptsValidator },
+  handler: async (ctx, { paginationOpts }) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) return { page: [], isDone: true, continueCursor: "" };
+    const result = await ctx.db
+      .query("journalAnswers")
+      .withIndex("by_day", (q) => q.eq("userId", userId))
+      .order("desc")
+      .paginate({ ...paginationOpts, maximumBytesRead: 3000000 });
+    return {
+      ...result,
+      page: result.page.map((n) => ({
+        id: n._id,
+        kind: n.kind,
+        day: n.day,
+        prompt: n.prompt,
+        journey: n.journey,
+        step: n.step,
+        title: n.prompt,
+        updated: n.updatedAt,
+        date: n._creationTime,
+      })),
+    };
+  },
+});
+
+export const getAnswer = query({
+  args: { id: v.id("journalAnswers") },
+  handler: async (ctx, { id }) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) return null;
+    const answer = await ctx.db.get(id);
+    return answer?.userId === userId ? answer : null;
+  },
+});
+
+const target = v.union(
+  v.object({ kind: v.literal("daily"), prompt: v.string() }),
+  v.object({ kind: v.literal("mood"), prompt: v.string() }),
+  v.object({
+    kind: v.literal("journey"),
+    journey: v.string(),
+    step: v.number(),
+  }),
+  v.object({
+    kind: v.literal("edit"),
+    id: v.id("journalAnswers"),
+    updated: v.number(),
+  }),
+);
+
+export const saveAnswer = mutation({
+  args: { target, body: v.string(), day: v.string() },
+  returns: v.id("journalAnswers"),
+  handler: async (ctx, { target, body, day }) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new Error("Not authenticated");
-    const path = journeys.find((j) => j.id === journey);
-    if (!path || !Number.isInteger(step) || !path.steps[step])
-      throw new Error("Unknown step");
-    const notes = await ctx.db
-      .query("notes")
-      .withIndex("by_journey", (q) =>
-        q.eq("userId", userId).eq("journey", journey),
+    if (!validDay(day) || !body.trim()) throw new Error("Invalid answer");
+    const updatedAt = Date.now();
+    if (target.kind === "edit") {
+      const old = await ctx.db.get(target.id);
+      if (!old || old.userId !== userId || old.updatedAt !== target.updated)
+        throw new Error("Answer unavailable");
+      await ctx.db.patch(old._id, {
+        body,
+        updatedAt: Math.max(updatedAt, old.updatedAt + 1),
+      });
+      return old._id;
+    }
+    if (target.kind === "journey") {
+      const { journey, step } = target;
+      const path = journeys.find((j) => j.id === journey);
+      if (!path || !Number.isInteger(step) || !path.steps[step])
+        throw new Error("Unknown step");
+      const answers = await ctx.db
+        .query("journalAnswers")
+        .withIndex("by_step", (q) =>
+          q.eq("userId", userId).eq("journey", journey),
+        )
+        .take(path.steps.length);
+      if (
+        answers.some((a) => a.step === step) ||
+        path.steps
+          .slice(0, step)
+          .some((_, i) => !answers.some((a) => a.step === i))
       )
-      .take(path.steps.length);
-    const existing = notes.find((n) => n.step === step);
-    if (existing) return existing._id;
+        throw new Error("Invalid step");
+      return ctx.db.insert("journalAnswers", {
+        userId,
+        ...target,
+        prompt: path.steps[step],
+        day,
+        body,
+        updatedAt,
+      });
+    }
     if (
-      path.steps
-        .slice(0, step)
-        .some((_, i) => !notes.some((n) => n.step === i && n.body.trim()))
+      target.kind === "daily"
+        ? !questions.includes(target.prompt)
+        : !moods.some((m) => m[1] === target.prompt)
     )
-      throw new Error("Incomplete step");
-    return ctx.db.insert("notes", {
+      throw new Error("Unknown question");
+    const existing = await ctx.db
+      .query("journalAnswers")
+      .withIndex("by_day", (q) =>
+        q.eq("userId", userId).eq("day", day).eq("prompt", target.prompt),
+      )
+      .first();
+    if (existing) throw new Error("Already answered");
+    return ctx.db.insert("journalAnswers", {
       userId,
-      journey,
-      step,
-      prompt: path.steps[step],
-      title: path.title + " · Día " + (step + 1),
-      body: "",
-      updatedAt: Date.now(),
+      ...target,
+      day,
+      body,
+      updatedAt,
     });
+  },
+});
+
+export const removeAnswer = mutation({
+  args: { id: v.id("journalAnswers"), updated: v.number() },
+  returns: v.null(),
+  handler: async (ctx, { id, updated }) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new Error("Not authenticated");
+    const answer = await ctx.db.get(id);
+    if (!answer || answer.userId !== userId || answer.updatedAt !== updated)
+      throw new Error("Answer unavailable");
+    await ctx.db.delete(id);
+    return null;
   },
 });
 
@@ -137,7 +241,12 @@ export const replies = query({
 
 export const reflect = action({
   args: {
-    selection: v.array(v.object({ id: v.id("notes"), updated: v.number() })),
+    selection: v.array(
+      v.union(
+        v.object({ id: v.id("notes"), updated: v.number() }),
+        v.object({ answerId: v.id("journalAnswers"), updated: v.number() }),
+      ),
+    ),
     scope: v.union(v.literal("week"), v.literal("journey")),
   },
   returns: v.string(),
@@ -147,7 +256,21 @@ export const reflect = action({
     if (!selection.length || selection.length > 14)
       throw new Error("Invalid selection");
     const notes = await Promise.all(
-      selection.map(async ({ id, updated }) => {
+      selection.map(async (item) => {
+        if ("answerId" in item) {
+          const answer: Doc<"journalAnswers"> | null = await ctx.runQuery(
+            api.functions.journal.getAnswer,
+            { id: item.answerId },
+          );
+          if (
+            !answer ||
+            answer.userId !== userId ||
+            answer.updatedAt !== item.updated
+          )
+            throw new Error("Answer unavailable");
+          return { pregunta: answer.prompt, texto: answer.body };
+        }
+        const { id, updated } = item;
         const note: Doc<"notes"> | null = await ctx.runQuery(
           api.functions.notes.get,
           { noteId: id },

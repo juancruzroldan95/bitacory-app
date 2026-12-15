@@ -20,7 +20,7 @@ Hoy abre con una pregunta diaria. Cada persona puede cambiarla, retomar su respu
 
 ## Capabilities and Constraints
 
-Los registros emocionales y las notas son privados. La reflexión semanal o de cierre de recorrido requiere elegir qué notas enviar a la IA en cada ocasión. Una carta al futuro sigue accesible en Notas antes de la fecha de relectura.
+Las preguntas diarias, los recorridos y las preguntas sobre el ánimo se responden en Hoy. Las respuestas se guardan por separado de las notas libres y de terapia. Cada persona puede leer, editar o eliminar sus respuestas desde Mis respuestas. Los registros emocionales, las respuestas y las notas son privados. La reflexión semanal o de cierre de recorrido requiere elegir qué notas o respuestas enviar a la IA en cada ocasión. Una carta al futuro sigue accesible en Notas antes de la fecha de relectura.
 
 ## Brand Commitments
 

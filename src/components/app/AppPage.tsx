@@ -41,7 +41,7 @@ export function AppPageHeader({ icon: Icon, title, description, ...headerProps }
   return (
     <AppHeader {...headerProps}>
       <h1 className="flex items-center gap-2 font-heading text-xl font-semibold tracking-tight sm:text-2xl">
-        <Icon aria-hidden="true" className="size-5 shrink-0 text-primary sm:size-6 dark:text-teal-400" />
+        <Icon aria-hidden="true" className="size-5 shrink-0 text-primary sm:size-6" />
         <span className="truncate" title={title}>{title}</span>
       </h1>
       {description && (

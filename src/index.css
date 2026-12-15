@@ -142,6 +142,16 @@
   }
   html:has([data-app-shell]) {
     overscroll-behavior-y: none;
+    --primary: var(--color-teal-800);
+    --primary-foreground: var(--color-white);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --ring: var(--primary);
+    --sidebar-ring: var(--ring);
+  }
+  html.dark:has([data-app-shell]) {
+    --primary: var(--color-teal-400);
+    --primary-foreground: var(--color-teal-950);
   }
   body:not(:has([data-app-shell])) {
     padding: env(safe-area-inset-top) env(safe-area-inset-right)

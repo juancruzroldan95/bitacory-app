@@ -4,8 +4,6 @@ import { authTables } from "@convex-dev/auth/server";
 
 export const journalFields = {
   prompt: v.optional(v.string()),
-  journey: v.optional(v.string()),
-  step: v.optional(v.number()),
   revisit: v.optional(v.string()),
   source: v.optional(v.id("notes")),
   writtenAt: v.optional(v.number()),
@@ -13,6 +11,18 @@ export const journalFields = {
 };
 
 const applicationTables = {
+  journalAnswers: defineTable({
+    userId: v.id("users"),
+    kind: v.union(v.literal("daily"), v.literal("mood"), v.literal("journey")),
+    day: v.string(),
+    prompt: v.string(),
+    journey: v.optional(v.string()),
+    step: v.optional(v.number()),
+    body: v.string(),
+    updatedAt: v.number(),
+  })
+    .index("by_day", ["userId", "day", "prompt"])
+    .index("by_step", ["userId", "journey", "step"]),
   checkIns: defineTable({
     userId: v.id("users"),
     day: v.string(),
@@ -35,7 +45,6 @@ const applicationTables = {
     })),
   })
     .index("by_user", ["userId"])
-    .index("by_journey", ["userId", "journey", "step"])
     .index("by_source", ["userId", "source"])
     .index("by_user_updatedAt", ["userId", "updatedAt"])
     .index("by_user_goalId", ["userId", "goalId"])
