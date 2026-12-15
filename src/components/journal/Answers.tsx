@@ -1,3 +1,4 @@
+import { JournalDisclosure } from "./JournalDisclosure";
 import { useState } from "react";
 import { toast } from "sonner";
 import { journeys } from "@/convex/journalContent";
@@ -35,10 +36,7 @@ export function AnswerHistory({
 }: AnswerWriter & { entries: Answer[] }) {
   const [count, setCount] = useState(5);
   return (
-    <details className="text-sm">
-      <summary className="w-fit cursor-pointer py-2 font-medium">
-        Mis respuestas ({entries.length})
-      </summary>
+    <JournalDisclosure label={`Mis respuestas (${entries.length})`}>
       {entries.length === 0 && (
         <p className="py-2 text-foreground/75">
           Acá vas a encontrar tus respuestas a las preguntas diarias, los
@@ -50,7 +48,7 @@ export function AnswerHistory({
           <button
             key={item.id}
             onClick={() => answer(item)}
-            className="block w-full space-y-1 py-3 text-left hover:text-primary"
+            className="block w-full space-y-1 rounded-md px-2 py-3 text-left transition-colors hover:bg-primary/5 hover:text-primary focus-visible:outline-ring"
           >
             <span className="block text-xs text-foreground/75">
               {formatDay(item.day)} · {label(item)}
@@ -64,7 +62,7 @@ export function AnswerHistory({
           Ver más respuestas
         </Button>
       )}
-    </details>
+    </JournalDisclosure>
   );
 }
 

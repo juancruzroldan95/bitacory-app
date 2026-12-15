@@ -1,3 +1,4 @@
+import { BitacoryLogo } from "@/components/brand/BitacoryLogo";
 import {
   Sidebar,
   SidebarContent,
@@ -19,6 +20,7 @@ export function AppSidebar({ onNavigate }: SidebarProps) {
     <Sidebar>
       <SidebarHeader className="p-4">
         <div className="flex items-center gap-2 px-1">
+          <BitacoryLogo className="size-6" />
           <span className="font-heading font-semibold text-2xl tracking-tight">Bitacory</span>
         </div>
       </SidebarHeader>

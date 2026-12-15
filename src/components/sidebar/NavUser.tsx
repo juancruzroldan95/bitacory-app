@@ -22,7 +22,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { McpConnectionEditor } from "@/components/sidebar/McpConnectionEditor";
 import { ProfileEditor } from "@/components/sidebar/ProfileEditor";
 import { TherapyScheduleEditor } from "@/components/sidebar/TherapyScheduleEditor";
-import { ChevronsUpDown, LogOut, Moon, Sun, User } from "lucide-react";
+import { ChevronsUpDown, LogOut, Moon, Settings, Sun } from "lucide-react";
 import { useProfile } from "@/hooks/useProfile";
 import { cn } from "@/utils/utils";
 import { aboutNavigation } from "./appNavigation";
@@ -80,16 +80,8 @@ export const NavUser = ({ mobileTrigger }: { mobileTrigger?: ReactElement }) => 
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
           <DropdownMenuGroup>
-            {mobileTrigger && (
-              <DropdownMenuItem asChild>
-                <Link to={aboutNavigation.to}>
-                  <aboutNavigation.Icon aria-hidden="true" className="mr-2 h-4 w-4" />
-                  {aboutNavigation.label}
-                </Link>
-              </DropdownMenuItem>
-            )}
             <DropdownMenuItem onSelect={() => setProfileOpen(true)}>
-              <User className="mr-2 h-4 w-4" />
+              <Settings className="mr-2 h-4 w-4" />
               Configuración
             </DropdownMenuItem>
             <DropdownMenuItem
@@ -135,6 +127,10 @@ export const NavUser = ({ mobileTrigger }: { mobileTrigger?: ReactElement }) => 
               <McpConnectionEditor />
             </TabsContent>
           </Tabs>
+          <Link to={aboutNavigation.to} onClick={() => setProfileOpen(false)} className="flex min-h-11 items-center gap-2 border-t pt-3 text-sm font-medium text-primary hover:underline focus-visible:outline-ring">
+            <aboutNavigation.Icon aria-hidden="true" className="size-4" />
+            {aboutNavigation.label}
+          </Link>
         </DialogContent>
       </Dialog>
     </>

@@ -53,7 +53,7 @@ export function LoginForm() {
     <div className="w-full flex justify-center">
       <Button
         variant="outline"
-        className="w-full h-12 gap-3 rounded-xl border border-border bg-card/85 hover:bg-accent/80 hover:border-primary/50 hover:shadow-[0_0_15px_rgba(40,142,142,0.08)] dark:hover:shadow-[0_0_20px_rgba(69,177,177,0.12)] focus-visible:ring-primary/30 transition-all duration-300 font-sans font-medium text-sm text-foreground active:scale-[0.98] cursor-pointer disabled:opacity-50 disabled:pointer-events-none"
+        className="w-full h-12 gap-3 rounded-xl border border-border bg-card/85 hover:bg-accent/80 hover:border-primary/50 hover:shadow-md hover:shadow-primary/10 focus-visible:ring-primary/30 transition-all duration-300 font-sans font-medium text-sm text-foreground active:scale-[0.98] cursor-pointer disabled:opacity-50 disabled:pointer-events-none"
         onClick={handleSignIn}
         disabled={isLoading}
       >

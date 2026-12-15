@@ -21,9 +21,10 @@ export function Layout({ children }: { children: ReactNode }) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-        <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-        <link rel="manifest" href="/manifest.webmanifest" />
+        <meta name="theme-color" content="#005f5a" />
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=teal" />
+        <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=teal" />
+        <link rel="manifest" href="/manifest.webmanifest?v=teal" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-title" content="Bitacory" />
         <Meta />

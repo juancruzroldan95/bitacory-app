@@ -1,3 +1,4 @@
+import { BitacoryLogo } from "@/components/brand/BitacoryLogo";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { InteractiveBackground } from "@/components/auth/InteractiveBackground";
 import { useTheme } from "@/hooks/useTheme";
@@ -27,11 +28,7 @@ export const LoginPage = () => {
       {/* Content Card Container */}
       <div className="w-full max-w-[380px] space-y-7 z-10 py-8">
         <div className="text-center space-y-1">
-          {/* Logo Icon */}
-          {/* <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary mb-3 shadow-xs border border-primary/20">
-            <BookOpen className="h-6 w-6" />
-          </div> */}
-          {/* Title in Outfit/Sans */}
+          <BitacoryLogo className="mx-auto mb-4 size-11" />
           <h1 className="font-serif text-3xl font-semibold tracking-tight text-foreground">
             Bitacory
           </h1>

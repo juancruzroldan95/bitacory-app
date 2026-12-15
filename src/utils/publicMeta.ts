@@ -13,10 +13,10 @@ export function publicMeta(path: string, title: string, description: string, typ
     { property: "og:title", content: title },
     { property: "og:description", content: description },
     { property: "og:url", content: url },
-    { property: "og:image", content: new URL("/icon-512.png", SITE_ORIGIN).href },
+    { property: "og:image", content: new URL("/icon-512.png?v=teal", SITE_ORIGIN).href },
     { name: "twitter:card", content: "summary" },
     { name: "twitter:title", content: title },
     { name: "twitter:description", content: description },
-    { name: "twitter:image", content: new URL("/icon-512.png", SITE_ORIGIN).href },
+    { name: "twitter:image", content: new URL("/icon-512.png?v=teal", SITE_ORIGIN).href },
   ];
 }

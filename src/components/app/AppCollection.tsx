@@ -59,7 +59,7 @@ export function CollectionEmpty({ icon: Icon, title, description, action }: {
 }) {
   return (
     <div className="flex flex-col items-center rounded-2xl border border-dashed border-border bg-card/60 px-5 py-10 text-center sm:py-12">
-      <div className="mb-3 rounded-full bg-primary/10 p-3 text-primary dark:text-teal-400">
+      <div className="mb-3 rounded-full bg-primary/10 p-3 text-primary">
         <Icon aria-hidden="true" className="size-6" />
       </div>
       <p className="font-heading text-lg font-semibold">{title}</p>

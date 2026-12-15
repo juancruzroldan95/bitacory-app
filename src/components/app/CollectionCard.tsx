@@ -38,7 +38,7 @@ export function CollectionCard({
         </time>
         <div className="relative z-10 flex shrink-0 items-center">
           <Button variant="ghost" size="icon" className={actionClass} aria-label={`Marcador de ${title}`} aria-pressed={bookmarked} onClick={onBookmark}>
-            <Bookmark aria-hidden="true" className={bookmarked ? "fill-current text-primary dark:text-teal-400" : ""} />
+            <Bookmark aria-hidden="true" className={bookmarked ? "fill-current text-primary" : ""} />
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

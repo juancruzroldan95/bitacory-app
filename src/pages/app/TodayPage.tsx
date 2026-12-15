@@ -198,10 +198,7 @@ function Today({ today, name }: { today: string; name?: string }) {
             onClick={() => setOffset((i) => i + 1)}
           >
             <RefreshCw />
-            <span className="max-[390px]:sr-only">Otra pregunta</span>
-            <span aria-hidden className="min-[391px]:hidden">
-              Otra
-            </span>
+            Otra pregunta
           </Button>
         </div>
         {!loading && <AnswerHistory entries={ordered} answer={answer} />}

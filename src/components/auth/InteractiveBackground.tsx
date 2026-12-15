@@ -108,13 +108,8 @@ export function InteractiveBackground() {
 
       // Read colors directly from the DOM since Canvas can't resolve CSS var() internally
       const computedStyle = getComputedStyle(document.documentElement);
-      const primaryColorStr = computedStyle.getPropertyValue("--primary").trim() || "oklch(0.52 0.105 223.128)";
-      const neutralColorStr = computedStyle.getPropertyValue("--chart-2").trim() || "oklch(0.768 0.233 130.85)";
-
-      const getAlphaColor = (baseColor: string, alpha: number) => {
-        const cleaned = baseColor.replace("oklch(", "").replace(")", "").trim();
-        return `oklch(${cleaned} / ${alpha})`;
-      };
+      const primaryColorStr = computedStyle.getPropertyValue("--primary").trim() || "oklch(43.7% 0.078 188.216)";
+      const neutralColorStr = computedStyle.getPropertyValue("--chart-2").trim() || "oklch(77.7% 0.152 181.912)";
 
       // 1. Update and Draw Particles
       for (let i = 0; i < particles.length; i++) {
@@ -204,7 +199,8 @@ export function InteractiveBackground() {
         // Draw node dot
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.size * activeScale, 0, Math.PI * 2);
-        ctx.fillStyle = getAlphaColor(pColor, isGlow ? 0.7 : p.alpha);
+        ctx.globalAlpha = isGlow ? 0.7 : p.alpha;
+        ctx.fillStyle = pColor;
         ctx.fill();
       }
 
@@ -223,7 +219,8 @@ export function InteractiveBackground() {
             ctx.beginPath();
             ctx.moveTo(p1.x, p1.y);
             ctx.lineTo(p2.x, p2.y);
-            ctx.strokeStyle = getAlphaColor(neutralColorStr, alpha);
+            ctx.globalAlpha = alpha;
+            ctx.strokeStyle = neutralColorStr;
             ctx.lineWidth = 0.7;
             ctx.stroke();
           }
@@ -240,7 +237,8 @@ export function InteractiveBackground() {
             ctx.beginPath();
             ctx.moveTo(mouse.x, mouse.y);
             ctx.lineTo(p1.x, p1.y);
-            ctx.strokeStyle = getAlphaColor(primaryColorStr, alpha);
+            ctx.globalAlpha = alpha;
+            ctx.strokeStyle = primaryColorStr;
             ctx.lineWidth = 0.8;
             ctx.stroke();
           }

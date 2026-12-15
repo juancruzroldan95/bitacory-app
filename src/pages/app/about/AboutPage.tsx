@@ -10,7 +10,7 @@ interface FeatureCardProps {
   accent?: string;
 }
 
-const FeatureCard = ({ icon, title, description, accent = "text-primary dark:text-teal-400" }: FeatureCardProps) => {
+const FeatureCard = ({ icon, title, description, accent = "text-primary" }: FeatureCardProps) => {
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-border/80 bg-card p-5 shadow-xs">
       <div className="flex items-center gap-2.5">
@@ -34,7 +34,7 @@ const Step = ({ number, title, description }: StepProps) => {
   return (
     <div className="flex gap-4">
       <div className="flex flex-col items-center gap-1 shrink-0">
-        <div className="grid size-8 place-items-center rounded-lg bg-primary/10 text-sm font-medium text-primary dark:text-teal-400">
+        <div className="grid size-8 place-items-center rounded-lg bg-primary/10 text-sm font-medium text-primary">
           {number}
         </div>
       </div>
@@ -96,7 +96,7 @@ export const AboutPage = () => {
                 icon={<NotebookPen className="h-5 w-5" />}
                 title="Tus Notas"
                 description="Tu diario íntimo digital. Escribí lo que quieras, cuando quieras (reflexiones del día, lo que charlaste con tu psicólogo, pensamientos, emociones o metas). Es tu espacio libre y sin estructura."
-                accent="text-primary dark:text-teal-400"
+                accent="text-primary"
               />
               <FeatureCard
                 icon={<MessageCircle className="h-5 w-5" />}
@@ -146,7 +146,7 @@ export const AboutPage = () => {
               {[
                 {
                   icon: <TrendingUp className="h-4 w-4" />,
-                  accent: "bg-primary/10 text-primary dark:text-teal-400",
+                  accent: "bg-primary/10 text-primary",
                   title: "Descubrí patrones",
                   text: "Con el tiempo vas a empezar a ver que ciertas situaciones, emociones o pensamientos se repiten. Reconocerlos es el primer paso para cambiarlos.",
                 },

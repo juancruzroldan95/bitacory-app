@@ -195,7 +195,7 @@ export function GoalsPage() {
         {/* Metric Cards */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <div className="p-3.5 rounded-xl border border-border/60 bg-card/60 flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-primary/10 text-primary dark:text-teal-400">
+            <div className="p-2 rounded-lg bg-primary/10 text-primary">
               <Clock className="h-4 w-4" />
             </div>
             <div>
@@ -225,7 +225,7 @@ export function GoalsPage() {
           </div>
 
           <div className="p-3.5 rounded-xl border border-border/60 bg-card/60 flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-teal-500/10 text-primary dark:text-teal-400">
+            <div className="p-2 rounded-lg bg-primary/10 text-primary">
               <TrendingUp className="h-4 w-4" />
             </div>
             <div>

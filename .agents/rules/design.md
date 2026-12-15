@@ -23,8 +23,9 @@ Every element in Bitacory is structured to prioritize visual comfort. The interf
 The color palette is anchored in a calming, therapeutic teal with neutral, soft-zinc backdrops for comfort, matching `src/index.css`:
 
 ### Primary
-- **Calming Healing Teal** (`oklch(0.52 0.105 223.128)` in light mode, `oklch(0.45 0.085 224.283)` in dark mode): Used for active actions, focus rings, selected menu options, and primary buttons.
-- **Primary Foreground** (`oklch(0.984 0.019 200.873)`).
+- **Bitacory Teal** uses Teal 800 in light mode and Teal 400 in dark mode throughout the site and app. Use the primary token for controls, active states and focus rings.
+- **Primary Foreground** uses white in light mode and Teal 950 in dark mode.
+- The book mark blends from `#00bba7` to `#005f5a` on light surfaces and from `#46ecd5` to `#00bba7` on dark ones.
 
 ### Neutral & Surfaces
 - **Background**: `oklch(1 0 0)` in light mode, `oklch(0.148 0.004 228.8)` in dark mode.

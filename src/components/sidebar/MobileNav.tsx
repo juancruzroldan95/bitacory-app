@@ -4,7 +4,7 @@ import { aboutNavigation, primaryNavigation } from "./appNavigation";
 import { NavUser } from "./NavUser";
 
 const itemClass =
-  "flex min-h-12 w-full flex-col items-center justify-center gap-0.5 rounded-xl text-xs max-[360px]:text-[11px] font-medium text-sidebar-foreground/75 outline-none active:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[state=open]:bg-sidebar-accent aria-[current=page]:font-semibold aria-[current=page]:text-foreground aria-[current=page]:[&>span:first-child]:bg-sidebar-accent";
+  "flex min-h-12 w-full flex-col items-center justify-center gap-0.5 rounded-xl text-xs max-[360px]:text-[11px] font-medium text-sidebar-foreground/75 outline-none active:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[state=open]:bg-sidebar-accent aria-[current=page]:font-semibold aria-[current=page]:[&_svg]:text-primary aria-[current=page]:text-foreground aria-[current=page]:[&>span:first-child]:bg-sidebar-accent";
 
 const iconClass = "flex h-7 w-12 items-center justify-center rounded-full";
 

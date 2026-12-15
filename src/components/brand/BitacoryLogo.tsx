@@ -11,12 +11,12 @@ interface BitacoryLogoProps extends React.SVGProps<SVGSVGElement> {
  * Represents an open journal where reflection and dialogue meet:
  * the left page is solid soothing teal, the right page is an open outline.
  *
- * Gradient stops are aligned with the app's Calming Healing Teal palette (OKLCH hue ~223).
+ * The gradient follows the Teal palette in both themes.
  */
 export const BitacoryLogo = ({
   className = "h-8 w-8",
-  fromColor = "var(--logo-teal-from, #2da7cc)",
-  toColor = "var(--logo-teal-to, #005771)",
+  fromColor = "var(--logo-teal-from, #00bba7)",
+  toColor = "var(--logo-teal-to, #005f5a)",
   ...props
 }: BitacoryLogoProps) => {
   const uniqueId = useId();
@@ -26,6 +26,7 @@ export const BitacoryLogo = ({
 
   return (
     <svg
+      data-brand-mark=""
       viewBox="5 5 90 90"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"

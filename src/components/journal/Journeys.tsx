@@ -1,3 +1,4 @@
+import { JournalDisclosure } from "./JournalDisclosure";
 import { useState } from "react";
 import { Check, ChevronRight } from "lucide-react";
 import { journeys } from "@/convex/journalContent";
@@ -120,8 +121,7 @@ export function Journeys({
           </Button>
         </>
       )}
-      <details key={current.id} className="text-sm">
-        <summary className="cursor-pointer py-2">Ver las preguntas</summary>
+      <JournalDisclosure key={current.id} label="Ver las preguntas">
         {current.steps.map((question, i) => {
           const existing = current.answers.find((n) => n.step === i);
           return (
@@ -133,10 +133,10 @@ export function Journeys({
                   existing ?? { kind: "journey", journey: current.id, step: i },
                 )
               }
-              className="flex w-full items-start gap-2 rounded-lg p-2 text-left enabled:hover:bg-muted disabled:text-foreground/70"
+              className="flex w-full items-start gap-2 rounded-lg p-2 text-left transition-colors enabled:hover:bg-primary/5 enabled:hover:text-primary disabled:text-foreground/70"
             >
               {existing ? (
-                <Check aria-label="Completado" className="size-5 shrink-0" />
+                <Check aria-label="Completado" className="size-5 shrink-0 text-primary" />
               ) : (
                 <span className="w-5 shrink-0">{i + 1}</span>
               )}
@@ -144,7 +144,7 @@ export function Journeys({
             </button>
           );
         })}
-      </details>
+      </JournalDisclosure>
     </section>
   );
 }

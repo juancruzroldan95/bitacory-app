@@ -64,8 +64,8 @@
     --card-foreground: oklch(0.148 0.004 228.8);
     --popover: oklch(1 0 0);
     --popover-foreground: oklch(0.148 0.004 228.8);
-    --primary: oklch(0.52 0.105 223.128);
-    --primary-foreground: oklch(0.984 0.019 200.873);
+    --primary: var(--color-teal-800);
+    --primary-foreground: var(--color-white);
     --secondary: oklch(0.967 0.001 286.375);
     --secondary-foreground: oklch(0.21 0.006 285.885);
     --muted: oklch(0.963 0.002 197.1);
@@ -75,23 +75,23 @@
     --destructive: oklch(0.577 0.245 27.325);
     --border: oklch(0.925 0.005 214.3);
     --input: oklch(0.925 0.005 214.3);
-    --ring: oklch(0.723 0.014 214.4);
-    --chart-1: oklch(0.897 0.196 126.665);
-    --chart-2: oklch(0.768 0.233 130.85);
-    --chart-3: oklch(0.648 0.2 131.684);
-    --chart-4: oklch(0.532 0.157 131.589);
-    --chart-5: oklch(0.453 0.124 130.933);
+    --ring: var(--primary);
+    --chart-1: var(--color-teal-300);
+    --chart-2: var(--color-teal-400);
+    --chart-3: var(--color-teal-500);
+    --chart-4: var(--color-teal-600);
+    --chart-5: var(--color-teal-700);
     --radius: 0.45rem;
     --sidebar: oklch(0.987 0.002 197.1);
     --sidebar-foreground: oklch(0.148 0.004 228.8);
-    --sidebar-primary: oklch(0.609 0.126 221.723);
-    --sidebar-primary-foreground: oklch(0.984 0.019 200.873);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
     --sidebar-accent: oklch(0.963 0.002 197.1);
     --sidebar-accent-foreground: oklch(0.218 0.008 223.9);
     --sidebar-border: oklch(0.925 0.005 214.3);
-    --sidebar-ring: oklch(0.723 0.014 214.4);
-    --logo-teal-from: oklch(0.68 0.115 223.128);
-    --logo-teal-to: oklch(0.42 0.09 223.128);
+    --sidebar-ring: var(--ring);
+    --logo-teal-from: #00bba7;
+    --logo-teal-to: #005f5a;
   }
 
   .dark {
@@ -102,8 +102,8 @@
     --card-foreground: oklch(0.987 0.002 197.1);
     --popover: oklch(0.218 0.008 223.9);
     --popover-foreground: oklch(0.987 0.002 197.1);
-    --primary: oklch(0.45 0.085 224.283);
-    --primary-foreground: oklch(0.984 0.019 200.873);
+    --primary: var(--color-teal-400);
+    --primary-foreground: var(--color-teal-950);
     --secondary: oklch(0.274 0.006 286.033);
     --secondary-foreground: oklch(0.985 0 0);
     --muted: oklch(0.275 0.011 216.9);
@@ -113,22 +113,22 @@
     --destructive: oklch(0.704 0.191 22.216);
     --border: oklch(1 0 0 / 10%);
     --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.56 0.021 213.5);
-    --chart-1: oklch(0.897 0.196 126.665);
-    --chart-2: oklch(0.768 0.233 130.85);
-    --chart-3: oklch(0.648 0.2 131.684);
-    --chart-4: oklch(0.532 0.157 131.589);
-    --chart-5: oklch(0.453 0.124 130.933);
+    --ring: var(--primary);
+    --chart-1: var(--color-teal-300);
+    --chart-2: var(--color-teal-400);
+    --chart-3: var(--color-teal-500);
+    --chart-4: var(--color-teal-600);
+    --chart-5: var(--color-teal-700);
     --sidebar: oklch(0.218 0.008 223.9);
     --sidebar-foreground: oklch(0.987 0.002 197.1);
-    --sidebar-primary: oklch(0.715 0.143 215.221);
-    --sidebar-primary-foreground: oklch(0.302 0.056 229.695);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
     --sidebar-accent: oklch(0.275 0.011 216.9);
     --sidebar-accent-foreground: oklch(0.987 0.002 197.1);
     --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.56 0.021 213.5);
-    --logo-teal-from: oklch(0.72 0.13 218);
-    --logo-teal-to: oklch(0.46 0.09 224);
+    --sidebar-ring: var(--ring);
+    --logo-teal-from: #46ecd5;
+    --logo-teal-to: #00bba7;
   }
 
   * {
@@ -136,22 +136,18 @@
   }
   body {
     @apply bg-background text-foreground;
+    accent-color: var(--primary);
+    caret-color: var(--primary);
+  }
+  ::selection {
+    color: var(--primary-foreground);
+    background: var(--primary);
   }
   html {
     @apply font-sans;
   }
   html:has([data-app-shell]) {
     overscroll-behavior-y: none;
-    --primary: var(--color-teal-800);
-    --primary-foreground: var(--color-white);
-    --sidebar-primary: var(--primary);
-    --sidebar-primary-foreground: var(--primary-foreground);
-    --ring: var(--primary);
-    --sidebar-ring: var(--ring);
-  }
-  html.dark:has([data-app-shell]) {
-    --primary: var(--color-teal-400);
-    --primary-foreground: var(--color-teal-950);
   }
   body:not(:has([data-app-shell])) {
     padding: env(safe-area-inset-top) env(safe-area-inset-right)
@@ -187,4 +183,42 @@
 [data-slot="sidebar-group-content"] .overflow-y-auto::-webkit-scrollbar-thumb:hover,
 .scrollbar-minimal::-webkit-scrollbar-thumb:hover {
   background: color-mix(in oklab, var(--muted-foreground) 55%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .journal-disclosure[data-state="open"] {
+    animation: journal-open 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .journal-disclosure[data-state="closed"] {
+    animation: journal-open 170ms ease-in reverse;
+  }
+}
+
+@keyframes journal-open {
+  from { height: 0; opacity: 0; }
+  to { height: var(--radix-collapsible-content-height); opacity: 1; }
+}
+
+/* Animate the glyph, keeping the control and its hit area still. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :where(svg.lucide, svg[data-brand-mark], button > svg):not(.animate-spin, .journal-chevron) {
+    transition: rotate 230ms ease-out, scale 210ms ease-out, translate 210ms ease-out;
+  }
+
+  :where(button:enabled, a, [role="menuitem"]):hover :where(svg.lucide, svg[data-brand-mark], button > svg, svg[aria-hidden="true"]),
+  :where(svg.lucide, svg[data-brand-mark]):hover {
+    &:not(.animate-spin, .journal-chevron, :disabled *, [aria-disabled="true"] *) {
+      rotate: var(--icon-turn, -8deg);
+      scale: var(--icon-zoom, 1.06);
+      translate: 0 var(--icon-lift, 0);
+    }
+  }
+
+  .lucide-sun, .lucide-settings { --icon-turn: 36deg; }
+  .lucide-refresh-cw { --icon-turn: 90deg; }
+  .lucide-notebook-pen, .lucide-feather { --icon-turn: -12deg; }
+  .lucide-message-circle, .lucide-bookmark { --icon-turn: 0deg; --icon-lift: -2px; }
+  .lucide-target { --icon-turn: 0deg; --icon-zoom: 1.15; }
+  .lucide-arrow-right, .lucide-arrow-left { --icon-turn: 0deg; }
+  button:hover .journal-chevron { translate: 0 1px; }
 }

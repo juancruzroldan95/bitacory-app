@@ -1,8 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="5 5 90 90" fill="none">
+  <style>@media (prefers-color-scheme: dark) { stop:first-child { stop-color: #46ecd5 } stop:last-child { stop-color: #00bba7 } }</style>
   <defs>
     <linearGradient id="tealGrad" x1="5" y1="5" x2="95" y2="95" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#2da7cc"/>
-      <stop offset="100%" stop-color="#005771"/>
+      <stop offset="0%" stop-color="#00bba7"/>
+      <stop offset="100%" stop-color="#005f5a"/>
     </linearGradient>
     <clipPath id="leftClip">
       <rect x="0" y="0" width="50.1" height="100" />

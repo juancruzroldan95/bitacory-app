@@ -27,11 +27,13 @@ async function mockConvex(context: BrowserContext, baseURL: string, cancelled = 
                     type: "QueryUpdated",
                     queryId,
                     value:
-                      udfPath.endsWith(":answers") || udfPath.endsWith(":history")
-                        ? { page: udfPath.endsWith(":answers") ? answers : [], isDone: true, continueCursor: "" }
-                        : udfPath.endsWith(":list") || udfPath.endsWith(":month") || udfPath.endsWith(":replies")
-                          ? []
-                          : null,
+                      udfPath === "functions/mcp:status"
+                        ? { endpoint: null, expiresAt: null }
+                        : udfPath.endsWith(":answers") || udfPath.endsWith(":history")
+                          ? { page: udfPath.endsWith(":answers") ? answers : [], isDone: true, continueCursor: "" }
+                          : udfPath.endsWith(":list") || udfPath.endsWith(":month") || udfPath.endsWith(":replies")
+                            ? []
+                            : null,
                     logLines: [],
                     journal: null,
                   };
@@ -251,4 +253,47 @@ test("Hoy starts with a daily prompt and offers mood, journeys and templates", a
   await page.getByRole("button", { name: "Nueva nota" }).click();
   await page.getByRole("button", { name: /Carta a mi yo del futuro/ }).click();
   await expect(page.getByRole("button", { name: "Escribir mi carta" })).toBeDisabled();
+});
+
+test("journal disclosures, motion settings and help work in both navigation layouts", async ({
+  context,
+  page,
+  baseURL,
+}) => {
+  test.setTimeout(90000);
+  await mockConvex(context, baseURL!);
+  await page.goto("/auth/login");
+  await page.getByRole("button", { name: "Continuar con Google" }).click();
+  await page.waitForURL("**/app/today");
+  const sun = page.getByRole("link", { name: "Hoy", exact: true });
+  const glyph = sun.locator("svg");
+  await expect(page.getByRole("link", { name: "Cómo funciona" })).toHaveCount(0);
+  await sun.hover();
+  await expect.poll(() => glyph.evaluate((e) => getComputedStyle(e).rotate)).toBe("36deg");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(() => glyph.evaluate((e) => getComputedStyle(e).rotate)).toBe("none");
+  for (const label of [/Mis respuestas/, /Ver las preguntas/]) {
+    const trigger = page.getByRole("button", { name: label });
+    await trigger.focus();
+    await page.keyboard.press("Enter");
+    await expect(trigger).toHaveAttribute("aria-expanded", "true");
+    const panel = page.locator(".journal-disclosure[data-state=open]");
+    await expect(panel).toBeVisible();
+    await expect(panel).toHaveCSS("animation-name", "none");
+    await page.keyboard.press("Space");
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  }
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  for (const width of [1280, 375]) {
+    await page.setViewportSize({ width, height: 820 });
+    await page.getByRole("button", { name: width === 375 ? "Más" : /Usuario/ }).click();
+    await page.getByRole("menuitem", { name: "Configuración" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("tab", { name: "Conexiones" }).click();
+    await expect(dialog.getByText("Conectá Codex con Bitacory")).toBeVisible();
+    await dialog.getByRole("link", { name: "Cómo funciona" }).click();
+    await expect(page.getByRole("heading", { name: "Cómo funciona", exact: true })).toBeVisible();
+    await expect(dialog).toHaveCount(0);
+    await sun.click();
+  }
 });
