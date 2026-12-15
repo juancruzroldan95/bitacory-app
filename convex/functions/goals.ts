@@ -1,3 +1,5 @@
+import type { Id } from "../_generated/dataModel";
+import type { MutationCtx } from "../_generated/server";
 import { v } from "convex/values";
 import { mutation, query, internalQuery, action } from "../_generated/server";
 import { getAuthUserId } from "@convex-dev/auth/server";
@@ -65,6 +67,39 @@ export const getActiveGoalsForUser = internalQuery({
   },
 });
 
+type NewGoal = {
+  title: string;
+  description?: string;
+  category?: string;
+  milestones?: string[];
+  targetDate?: string;
+};
+
+export function insertGoal(
+  ctx: MutationCtx,
+  userId: Id<"users">,
+  { title, description, category, milestones, targetDate }: NewGoal,
+) {
+  const now = Date.now();
+  const formattedMilestones = (milestones ?? []).map((mTitle, index) => ({
+    id: `${now.toString(36)}-${index}-${Math.random().toString(36).slice(2, 6)}`,
+    title: mTitle.trim(),
+    completed: false,
+  })).filter((m) => m.title.length > 0);
+
+  return ctx.db.insert("goals", {
+    userId,
+    title: title.trim(),
+    description: description?.trim(),
+    category: category?.trim(),
+    status: "in_progress",
+    milestones: formattedMilestones,
+    targetDate: targetDate?.trim(),
+    createdAt: now,
+    updatedAt: now,
+  });
+}
+
 export const create = mutation({
   args: {
     title: v.string(),
@@ -78,24 +113,7 @@ export const create = mutation({
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new Error("Not authenticated");
 
-    const now = Date.now();
-    const formattedMilestones = (milestones ?? []).map((mTitle, index) => ({
-      id: `${now.toString(36)}-${index}-${Math.random().toString(36).slice(2, 6)}`,
-      title: mTitle.trim(),
-      completed: false,
-    })).filter((m) => m.title.length > 0);
-
-    return ctx.db.insert("goals", {
-      userId,
-      title: title.trim(),
-      description: description?.trim(),
-      category: category?.trim(),
-      status: "in_progress",
-      milestones: formattedMilestones,
-      targetDate: targetDate?.trim(),
-      createdAt: now,
-      updatedAt: now,
-    });
+    return insertGoal(ctx, userId, { title, description, category, milestones, targetDate });
   },
 });
 

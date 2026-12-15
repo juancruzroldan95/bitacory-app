@@ -19,6 +19,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { McpConnectionEditor } from "@/components/sidebar/McpConnectionEditor";
 import { ProfileEditor } from "@/components/sidebar/ProfileEditor";
 import { TherapyScheduleEditor } from "@/components/sidebar/TherapyScheduleEditor";
 import { ChevronsUpDown, LogOut, Moon, Sun, User } from "lucide-react";
@@ -119,15 +120,19 @@ export const NavUser = ({ mobileTrigger }: { mobileTrigger?: ReactElement }) => 
             <DialogTitle>Configuración</DialogTitle>
           </DialogHeader>
           <Tabs defaultValue="profile">
-            <TabsList className="grid w-full grid-cols-2">
+            <TabsList className="grid w-full grid-cols-3">
               <TabsTrigger value="profile">Perfil</TabsTrigger>
               <TabsTrigger value="therapy">Terapia</TabsTrigger>
+              <TabsTrigger value="mcp">Conexiones</TabsTrigger>
             </TabsList>
             <TabsContent value="profile" className="mt-4">
               <ProfileEditor onClose={() => setProfileOpen(false)} />
             </TabsContent>
             <TabsContent value="therapy" className="mt-4">
               <TherapyScheduleEditor onClose={() => setProfileOpen(false)} />
+            </TabsContent>
+            <TabsContent value="mcp" className="mt-4">
+              <McpConnectionEditor />
             </TabsContent>
           </Tabs>
         </DialogContent>

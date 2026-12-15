@@ -13,12 +13,15 @@ import type * as crons from "../crons.js";
 import type * as functions_agent from "../functions/agent.js";
 import type * as functions_crons from "../functions/crons.js";
 import type * as functions_goals from "../functions/goals.js";
+import type * as functions_mcp from "../functions/mcp.js";
 import type * as functions_messages from "../functions/messages.js";
 import type * as functions_noteVersions from "../functions/noteVersions.js";
 import type * as functions_notes from "../functions/notes.js";
 import type * as functions_profiles from "../functions/profiles.js";
 import type * as functions_sessions from "../functions/sessions.js";
 import type * as http from "../http.js";
+import type * as mcpHttp from "../mcpHttp.js";
+import type * as mcpKey from "../mcpKey.js";
 import type * as router from "../router.js";
 
 import type {
@@ -33,12 +36,15 @@ declare const fullApi: ApiFromModules<{
   "functions/agent": typeof functions_agent;
   "functions/crons": typeof functions_crons;
   "functions/goals": typeof functions_goals;
+  "functions/mcp": typeof functions_mcp;
   "functions/messages": typeof functions_messages;
   "functions/noteVersions": typeof functions_noteVersions;
   "functions/notes": typeof functions_notes;
   "functions/profiles": typeof functions_profiles;
   "functions/sessions": typeof functions_sessions;
   http: typeof http;
+  mcpHttp: typeof mcpHttp;
+  mcpKey: typeof mcpKey;
   router: typeof router;
 }>;
 

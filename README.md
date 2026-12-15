@@ -71,3 +71,28 @@ export default defineConfig([
   },
 ])
 ```
+
+## Usar Bitacory desde Codex
+
+1. Iniciá sesión en Bitacory y entrá en **Configuración → Conexiones**.
+2. Copiá la URL del servidor y generá una clave. Guardala en la variable de entorno
+   BITACORY_MCP_TOKEN del proceso que inicia Codex.
+3. Agregá esta entrada a tu configuración de Codex y reiniciá el cliente.
+
+```toml
+[mcp_servers.bitacory]
+url = "https://TU-DEPLOYMENT.convex.site/mcp"
+bearer_token_env_var = "BITACORY_MCP_TOKEN"
+```
+
+Probalo con «Guardá una nota de prueba en Bitacory con el título “Reflexión semanal”»
+o «Creá un objetivo en Bitacory para retomar mi rutina de lectura con dos pasos,
+elegir un libro y reservar diez minutos el sábado».
+
+La clave vence a los 90 días. Reemplazarla o revocarla desde Conexiones corta el
+acceso de la anterior. Las herramientas crean notas en Markdown y objetivos con
+pasos y fecha opcionales. El MCP solo devuelve la confirmación y el ID del registro creado.
+
+El endpoint vive en Convex. Para habilitar una conexión directa desde ChatGPT
+queda pendiente vincular la cuenta de Bitacory mediante OAuth en un espacio de
+trabajo compatible con MCP personalizados.

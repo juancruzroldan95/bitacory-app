@@ -3,6 +3,14 @@ import { v } from "convex/values";
 import { authTables } from "@convex-dev/auth/server";
 
 const applicationTables = {
+  mcpKeys: defineTable({
+    userId: v.id("users"),
+    keyHash: v.string(),
+    expiresAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_hash", ["keyHash"]),
+
   notes: defineTable({
     userId: v.id("users"),
     title: v.string(),

@@ -1,3 +1,5 @@
+import type { Id } from "../_generated/dataModel";
+import type { MutationCtx } from "../_generated/server";
 import { v } from "convex/values";
 import { mutation, query, internalQuery, internalMutation } from "../_generated/server";
 import { getAuthUserId } from "@convex-dev/auth/server";
@@ -90,6 +92,21 @@ export const getByIds = internalQuery({
   },
 });
 
+export function insertNote(
+  ctx: MutationCtx,
+  userId: Id<"users">,
+  { title, body, tags, goalId }: { title: string; body: string; tags?: string[]; goalId?: Id<"goals"> },
+) {
+  return ctx.db.insert("notes", {
+    userId,
+    title,
+    body,
+    tags: tags?.slice(0, 10),
+    goalId,
+    updatedAt: Date.now(),
+  });
+}
+
 export const create = mutation({
   args: {
     title: v.string(),
@@ -102,14 +119,7 @@ export const create = mutation({
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new Error("Not authenticated");
 
-    return ctx.db.insert("notes", {
-      userId,
-      title,
-      body,
-      tags: tags?.slice(0, 10),
-      goalId,
-      updatedAt: Date.now(),
-    });
+    return insertNote(ctx, userId, { title, body, tags, goalId });
   },
 });
 
@@ -211,13 +221,7 @@ export const internalCreate = internalMutation({
   },
   returns: v.id("notes"),
   handler: async (ctx, { userId, title, body, tags }) => {
-    return ctx.db.insert("notes", {
-      userId,
-      title,
-      body,
-      tags: tags?.slice(0, 10),
-      updatedAt: Date.now(),
-    });
+    return insertNote(ctx, userId, { title, body, tags });
   },
 });
 
