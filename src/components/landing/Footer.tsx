@@ -2,6 +2,7 @@ import { Link, useNavigate, useLocation } from "react-router";
 import { ShieldCheck, Sparkles } from "lucide-react";
 import { BitacoryLogo } from "@/components/brand/BitacoryLogo";
 import useAuth from "@/hooks/useAuth";
+import { MeasurementPreferences } from "./MeasurementPreferences";
 
 export const Footer = () => {
   const currentYear = new Date().getFullYear();
@@ -123,6 +124,7 @@ export const Footer = () => {
                 <li>
                   <Link
                     to="/app/notes"
+                    reloadDocument
                     className="text-primary hover:underline transition-colors font-medium"
                   >
                     Ir a notas →
@@ -133,6 +135,7 @@ export const Footer = () => {
                   <li>
                     <Link
                       to="/auth/login"
+                      reloadDocument
                       className="text-muted-foreground hover:text-foreground transition-colors"
                     >
                       Iniciar sesión
@@ -141,6 +144,7 @@ export const Footer = () => {
                   <li>
                     <Link
                       to="/auth/login"
+                      reloadDocument
                       className="text-muted-foreground hover:text-foreground transition-colors"
                     >
                       Crear cuenta gratis
@@ -160,7 +164,8 @@ export const Footer = () => {
 
         {/* Bottom divider & copyright */}
         <div className="mt-12 pt-8 border-t border-border/40 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted-foreground">
-          <p>© {currentYear} Bitacory. Todos los derechos reservados.</p>
+          <p suppressHydrationWarning>© {currentYear} Bitacory. Todos los derechos reservados.</p>
+          <MeasurementPreferences />
           <p className="flex items-center gap-1">
             Desarrollado por{" "}
             <a

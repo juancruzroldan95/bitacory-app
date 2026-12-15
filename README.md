@@ -1,4 +1,18 @@
-# React + TypeScript + Vite
+# Bitacory
+
+## Build y publicación
+
+`npm run build` genera la landing, el blog, cada artículo y el sitemap en `build/client`. La lista de artículos sale de `BLOG_POSTS`. Vercel resuelve las rutas de `/app` y `/auth` con el documento de la SPA. El dominio canónico es `https://bitacory.space`.
+
+`npm run test:once` ejecuta Vitest. Para la verificación del build en Chromium y WebKit, instalá los navegadores con `npx playwright install chromium webkit` y corré `npm run test:e2e`. La suite simula Google y Convex y usa un ID ficticio de GA4.
+
+## Medición de campañas
+
+- En Vercel, configurá `VITE_GA4_MEASUREMENT_ID` para Production y `VITE_GA4_PREVIEW_MEASUREMENT_ID` para Preview, con propiedades distintas. El tag se carga después de aceptar la medición. Si falta el ID, toda la medición queda desactivada.
+- En cada flujo web de GA4, desactivá Medición mejorada y Google Signals. Usá eventos manuales `page_view` y `login`, y excluí el dominio de inicio de sesión de Google de las referencias de campaña. Dejá desactivada la personalización al vincular Ads.
+- En producción, marcá `login` como evento clave, vinculá la cuenta de Google Ads con autoetiquetado e importá ese evento como conversión secundaria. Usá DebugView en la propiedad de prueba para validar una visita con UTM y un login. No hace falta iniciar una campaña para verificar la integración.
+
+## Configuración de React y TypeScript
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 

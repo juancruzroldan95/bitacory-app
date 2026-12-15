@@ -1,7 +1,16 @@
-import { useParams, Link, Navigate } from "react-router";
+import { useParams, Link } from "react-router";
 import { BLOG_POSTS } from "@/data/blogPosts";
+import { articlePath } from "@/data/site";
+import { publicMeta } from "@/utils/publicMeta";
 import { ArrowLeft, Clock, Calendar, CheckCircle2, ArrowRight, Target, Sparkles } from "lucide-react";
 import useAuth from "@/hooks/useAuth";
+
+export function meta({ params }: { params: { slug?: string } }) {
+  const post = BLOG_POSTS.find(({ slug }) => slug === params.slug);
+  return post
+    ? publicMeta(articlePath(post.slug), `${post.title} | Bitacory`, post.excerpt, "article")
+    : [{ title: "Página no encontrada | Bitacory" }, { name: "robots", content: "noindex" }];
+}
 
 export const BlogPostPage = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -11,7 +20,7 @@ export const BlogPostPage = () => {
   const post = BLOG_POSTS.find((p) => p.slug === slug);
 
   if (!post) {
-    return <Navigate to="/blog" replace />;
+    throw new Response("Página no encontrada", { status: 404 });
   }
 
   return (
@@ -156,6 +165,7 @@ export const BlogPostPage = () => {
 
         <Link
           to={ctaLink}
+          reloadDocument
           className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-primary text-primary-foreground font-medium text-sm hover:bg-primary/90 transition-all shadow-xs"
         >
           <span>{isAuthenticated ? "Ir a notas" : "Probar Bitacory gratis"}</span>
@@ -165,3 +175,5 @@ export const BlogPostPage = () => {
     </article>
   );
 };
+
+export default BlogPostPage;

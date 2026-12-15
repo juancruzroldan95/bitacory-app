@@ -1,7 +1,15 @@
 import { Link } from "react-router";
 import { BLOG_POSTS } from "@/data/blogPosts";
+import { articlePath } from "@/data/site";
+import { publicMeta } from "@/utils/publicMeta";
 import { ArrowRight, Clock, Sparkles, Target } from "lucide-react";
 import useAuth from "@/hooks/useAuth";
+
+export const meta = () => publicMeta(
+  "/blog",
+  "Blog de Bitacory | Reflexión, journaling y bienestar",
+  "Artículos sobre journaling, objetivos personales y bienestar para acompañar tu proceso de reflexión.",
+);
 
 export const BlogIndexPage = () => {
   const { isAuthenticated } = useAuth();
@@ -24,7 +32,7 @@ export const BlogIndexPage = () => {
       {/* Featured Article Card (Maslow's Pyramid) */}
       <div className="w-full">
         <Link
-          to={`/blog/${featuredPost.slug}`}
+          to={articlePath(featuredPost.slug)}
           className="group block p-8 sm:p-10 rounded-3xl border border-border/80 bg-card hover:border-primary/50 transition-all duration-300 shadow-xs hover:shadow-sm"
         >
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
@@ -82,7 +90,7 @@ export const BlogIndexPage = () => {
           {regularPosts.map((post) => (
             <Link
               key={post.slug}
-              to={`/blog/${post.slug}`}
+              to={articlePath(post.slug)}
               className="group p-6 sm:p-8 rounded-2xl border border-border/70 bg-card hover:border-primary/40 transition-all duration-300 flex flex-col justify-between space-y-4 shadow-xs"
             >
               <div className="space-y-3">
@@ -128,6 +136,7 @@ export const BlogIndexPage = () => {
         <div className="pt-2">
           <Link
             to={ctaLink}
+            reloadDocument
             className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-primary text-primary-foreground font-medium text-sm hover:bg-primary/90 transition-all"
           >
             <span>{isAuthenticated ? "Ir a notas" : "Crear mi cuenta gratuita"}</span>
@@ -138,3 +147,5 @@ export const BlogIndexPage = () => {
     </div>
   );
 };
+
+export default BlogIndexPage;

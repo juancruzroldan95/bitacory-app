@@ -1,4 +1,5 @@
 import { Outlet } from "react-router";
+import AuthGuard from "@/components/guards/AuthGuard";
 import { AppSidebar } from "@/components/sidebar/AppSidebar";
 import { MobileNav } from "@/components/sidebar/MobileNav";
 import { SidebarProvider, useSidebar } from "@/components/ui/sidebar";
@@ -19,11 +20,15 @@ function AppShell() {
 
 export const AppLayout = () => {
   return (
-    <SidebarProvider
-      data-app-shell=""
-      className="h-dvh min-h-0 overflow-hidden pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] has-data-[mobile-nav]:flex-col"
-    >
-      <AppShell />
-    </SidebarProvider>
+    <AuthGuard>
+      <SidebarProvider
+        data-app-shell=""
+        className="h-dvh min-h-0 overflow-hidden pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] has-data-[mobile-nav]:flex-col"
+      >
+        <AppShell />
+      </SidebarProvider>
+    </AuthGuard>
   );
 };
+
+export default AppLayout;
