@@ -9,37 +9,94 @@ function testToken() {
 }
 
 async function mockConvex(context: BrowserContext, baseURL: string, cancelled = false) {
+  const notes: { _id: string; title: string; body: string; prompt?: string; updatedAt: number }[] = [];
   await context.routeWebSocket("wss://bitacory-test.convex.cloud/**", (socket) => {
     let version = { querySet: 0, identity: 0, ts: timestamp };
 
     socket.onMessage((wire) => {
       const message = JSON.parse(wire.toString());
       if (message.type === "Authenticate" || message.type === "ModifyQuerySet") {
-        const modifications = message.type === "ModifyQuerySet"
-          ? message.modifications.filter((query: { type: string }) => query.type === "Add").map(
-              ({ queryId, udfPath }: { queryId: number; udfPath: string }) => ({
-                type: "QueryUpdated", queryId, value: udfPath.endsWith(":list") ? [] : null,
-                logLines: [], journal: null,
-              }),
-            )
-          : [];
+        const modifications =
+          message.type === "ModifyQuerySet"
+            ? message.modifications
+                .filter((query: { type: string }) => query.type === "Add")
+                .map(({ queryId, udfPath }: { queryId: number; udfPath: string }) => ({
+                  type: "QueryUpdated",
+                  queryId,
+                  value:
+                    udfPath === "functions/notes:get"
+                      ? (notes.at(-1) ?? null)
+                      : udfPath.endsWith(":history")
+                        ? {
+                            page: notes.map((n) => ({
+                              id: n._id,
+                              title: n.title,
+                              prompt: n.prompt,
+                              date: n.updatedAt,
+                              updated: n.updatedAt,
+                              written: !!n.body,
+                            })),
+                            isDone: true,
+                            continueCursor: "",
+                          }
+                        : udfPath.endsWith(":list") || udfPath.endsWith(":month") || udfPath.endsWith(":replies")
+                          ? []
+                          : null,
+                  logLines: [],
+                  journal: null,
+                }))
+            : [];
         const endVersion = {
           ...version,
-          ...(message.type === "Authenticate" ? { identity: message.baseVersion + 1 } : { querySet: message.newVersion }),
+          ...(message.type === "Authenticate"
+            ? { identity: message.baseVersion + 1 }
+            : { querySet: message.newVersion }),
         };
         socket.send(JSON.stringify({ type: "Transition", startVersion: version, endVersion, modifications }));
         version = endVersion;
       }
 
+      if (
+        message.type === "Mutation" &&
+        ["functions/notes:create", "functions/notes:update"].includes(message.udfPath)
+      ) {
+        const create = message.udfPath === "functions/notes:create";
+        if (create) notes.push({ ...message.args[0], _id: "fixture-note", updatedAt: Date.now() });
+        else Object.assign(notes.at(-1)!, message.args[0]);
+        const ts = Buffer.from(new BigUint64Array([BigInt(message.requestId + 1)]).buffer).toString("base64");
+        socket.send(
+          JSON.stringify({
+            type: "MutationResponse",
+            requestId: message.requestId,
+            success: true,
+            result: create ? "fixture-note" : null,
+            ts,
+            logLines: [],
+          }),
+        );
+        const endVersion = { ...version, ts };
+        socket.send(JSON.stringify({ type: "Transition", startVersion: version, endVersion, modifications: [] }));
+        version = endVersion;
+      }
       if (message.type === "Action" && message.udfPath === "auth:signIn") {
         const { provider, params } = message.args[0];
-        const result = provider === "google"
-          ? { verifier: "fixture-verifier", redirect: new URL(`${params.redirectTo}&code=fixture`, baseURL).href }
-          : { tokens: cancelled ? null : { token: testToken(), refreshToken: "fixture-refresh" } };
+        const result =
+          provider === "google"
+            ? {
+                verifier: "fixture-verifier",
+                redirect: new URL(`${params.redirectTo}&code=fixture`, baseURL).href,
+              }
+            : { tokens: cancelled ? null : { token: testToken(), refreshToken: "fixture-refresh" } };
 
-        socket.send(JSON.stringify({
-          type: "ActionResponse", requestId: message.requestId, success: true, result, logLines: [],
-        }));
+        socket.send(
+          JSON.stringify({
+            type: "ActionResponse",
+            requestId: message.requestId,
+            success: true,
+            result,
+            logLines: [],
+          }),
+        );
       }
     });
   });
@@ -93,7 +150,7 @@ test("measures the public visit and exactly one confirmed Google login", async (
 
   await page.getByRole("link", { name: "Iniciar sesión" }).first().click();
   await page.getByRole("button", { name: "Continuar con Google" }).click();
-  await page.waitForURL("**/app/notes");
+  await page.waitForURL("**/app/today");
   await expect.poll(() => events.map(({ name }) => name)).toEqual(["page_view", "login"]);
   expect(events[1].parameters).toMatchObject({
     method: "google",
@@ -101,10 +158,10 @@ test("measures the public visit and exactly one confirmed Google login", async (
   });
   await expect(page.locator('script[src*="googletagmanager.com"]')).toHaveCount(0);
   await page.reload();
-  await page.waitForURL("**/app/notes");
-  await expect(page.getByRole("heading", { name: "Tus Notas" })).toBeVisible();
+  await page.waitForURL("**/app/today");
+  await expect(page.getByRole("heading", { name: "Hoy", exact: true })).toBeVisible();
   await page.goto("/auth/complete");
-  await page.waitForURL("**/app/notes");
+  await page.waitForURL("**/app/today");
   expect(events.map(({ name }) => name)).toEqual(["page_view", "login"]);
   await page.goto("/");
   await expect(page.getByRole("link", { name: "Ir a mi espacio" }).first()).toBeVisible();
@@ -132,6 +189,60 @@ test("a blocked measurement tag leaves successful login available", async ({ bas
   await page.getByRole("button", { name: "Aceptar medición" }).click();
   await page.getByRole("link", { name: "Iniciar sesión" }).first().click();
   await page.getByRole("button", { name: "Continuar con Google" }).click();
-  await page.waitForURL("**/app/notes");
-  await expect(page.getByRole("heading", { name: "Tus Notas" })).toBeVisible();
+  await page.waitForURL("**/app/today");
+  await expect(page.getByRole("heading", { name: "Hoy", exact: true })).toBeVisible();
+});
+
+test("Hoy starts with a daily prompt and offers mood, journeys and templates", async ({
+  context,
+  page,
+  baseURL,
+}, testInfo) => {
+  await mockConvex(context, baseURL!);
+  await page.goto("/auth/login");
+  await page.getByRole("button", { name: "Continuar con Google" }).click();
+  await page.waitForURL("**/app/today");
+  await expect(page.getByRole("heading", { name: "Tu calendario" })).toBeVisible();
+  const prompt = page.locator("h2[aria-live]");
+  const initial = await prompt.innerText();
+  for (const [width, height, colorScheme] of [
+    [1366, 900, "light"],
+    [375, 812, "dark"],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ colorScheme });
+    await expect(page.getByRole("button", { name: "Empezar a escribir" })).toBeInViewport();
+    await expect(page.locator("[data-mobile-nav]")).toHaveCount(width === 375 ? 1 : 0);
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({ animations: "disabled", path: testInfo.outputPath("today-" + width + ".png") });
+    expect(await page.locator("main").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  }
+  await page.getByRole("button", { name: "Otra pregunta" }).click();
+  await expect(prompt).not.toHaveText(initial);
+  const chosen = await prompt.innerText();
+  await page.getByRole("button", { name: "Empezar a escribir" }).click();
+  await expect(page.getByRole("complementary").filter({ hasText: chosen })).toBeVisible();
+  await page.locator(".tiptap").fill("Un rato de lectura.");
+  await page.getByRole("link", { name: "Volver a Hoy" }).click();
+  await expect(prompt).toHaveText(chosen);
+  await expect(page.getByRole("button", { name: "Leer mi respuesta" })).toBeVisible();
+  await page.getByRole("button", { name: "Elegir notas" }).click();
+  const generate = page.getByRole("button", { name: "Generar reflexión con IA" });
+  await expect(generate).toBeDisabled();
+  await page.getByRole("checkbox").check();
+  await expect(generate).toBeEnabled();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Bien", exact: true }).click();
+  await page.getByRole("button", { name: "Familia" }).click();
+  await expect(page.getByRole("button", { name: "Familia" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Cancelar" }).click();
+  await page.getByRole("button", { name: "Ver todos" }).click();
+  await page.getByRole("button", { name: /Cultivar la gratitud/ }).click();
+  await expect(page.getByText("Día 1 de 14")).toBeVisible();
+  await page.getByRole("button", { name: "Mes anterior" }).click();
+  await expect(page.getByRole("button", { name: "Mes siguiente" })).toBeEnabled();
+  await page.getByRole("link", { name: "Notas", exact: true }).click();
+  await page.getByRole("button", { name: "Nueva nota" }).click();
+  await page.getByRole("button", { name: /Carta a mi yo del futuro/ }).click();
+  await expect(page.getByRole("button", { name: "Escribir mi carta" })).toBeDisabled();
 });

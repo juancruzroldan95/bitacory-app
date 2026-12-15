@@ -15,7 +15,7 @@ export function meta({ params }: { params: { slug?: string } }) {
 export const BlogPostPage = () => {
   const { slug } = useParams<{ slug: string }>();
   const { isAuthenticated } = useAuth();
-  const ctaLink = isAuthenticated ? "/app/notes" : "/auth/login";
+  const ctaLink = isAuthenticated ? "/app/today" : "/auth/login";
 
   const post = BLOG_POSTS.find((p) => p.slug === slug);
 

@@ -2,7 +2,11 @@ import { v } from "convex/values";
 import { mutation, query, internalQuery, internalMutation } from "../_generated/server";
 import { getAuthUserId } from "@convex-dev/auth/server";
 
+import { journalFields } from "../schema";
+import { validDay } from "../journalContent";
+
 const noteFields = {
+  ...journalFields,
   _id: v.id("notes"),
   _creationTime: v.number(),
   userId: v.id("users"),
@@ -92,18 +96,27 @@ export const getByIds = internalQuery({
 
 export const create = mutation({
   args: {
+    prompt: journalFields.prompt,
+    revisit: journalFields.revisit,
+    source: journalFields.source,
     title: v.string(),
     body: v.string(),
     tags: v.optional(v.array(v.string())),
     goalId: v.optional(v.id("goals")),
   },
   returns: v.id("notes"),
-  handler: async (ctx, { title, body, tags, goalId }) => {
+  handler: async (ctx, { title, body, tags, goalId, prompt, revisit, source }) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new Error("Not authenticated");
 
+    if (prompt && prompt.length > 500) throw new Error("Invalid prompt");
+    if (revisit !== undefined && !validDay(revisit)) throw new Error("Invalid date");
+    if (source && (await ctx.db.get(source))?.userId !== userId) throw new Error("Note not found");
     return ctx.db.insert("notes", {
       userId,
+      prompt,
+      revisit,
+      source,
       title,
       body,
       tags: tags?.slice(0, 10),
@@ -131,7 +144,13 @@ export const update = mutation({
 
     const patch: Record<string, unknown> = { updatedAt: Date.now() };
     if (title !== undefined) patch.title = title;
-    if (body !== undefined) patch.body = body;
+    if (body !== undefined) {
+      patch.body = body;
+      if (body.trim() && (!note.body.trim() || note.automatic)) {
+        patch.writtenAt = Date.now();
+        patch.automatic = undefined;
+      }
+    }
     if (tags !== undefined) patch.tags = tags.slice(0, 10);
     if (goalId !== undefined) {
       patch.goalId = goalId === null ? undefined : goalId;
@@ -215,6 +234,7 @@ export const internalCreate = internalMutation({
       userId,
       title,
       body,
+      automatic: true,
       tags: tags?.slice(0, 10),
       updatedAt: Date.now(),
     });

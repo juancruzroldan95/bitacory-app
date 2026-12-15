@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { Link, useParams, Navigate } from "react-router";
+import { Link, useParams, useLocation, Navigate } from "react-router";
 import { toast } from "sonner";
 import { NotebookPen, Plus, X, Tag, Target, History } from "lucide-react";
 import { AppHeader, AppPageHeader, AppPageBody } from "@/components/app/AppPage";
@@ -16,6 +16,8 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 
+import { useReplies } from "@/hooks/useJournal";
+import { formatDay } from "@/components/journal/dates";
 import { useNote } from "@/hooks/useNotes";
 import { useGoals } from "@/hooks/useGoals";
 import { useNoteVersions } from "@/hooks/useNoteVersions";
@@ -30,6 +32,9 @@ import {
 export const NoteEditorPage = () => {
   const { noteId } = useParams<{ noteId: string }>();
   const { note, updateNote } = useNote(noteId as Id<"notes"> | undefined);
+  const fromToday = useLocation().state?.fromToday;
+  const source = useNote(note?.source).note;
+  const replies = useReplies(noteId as Id<"notes">);
   const { versions } = useNoteVersions(noteId as Id<"notes"> | undefined);
   const [versionsSheetOpen, setVersionsSheetOpen] = useState(false);
   const pendingTitleSave = useRef<{ timer: ReturnType<typeof setTimeout>; save: () => void } | null>(null);
@@ -88,7 +93,7 @@ export const NoteEditorPage = () => {
   if (note === null) {
     return (
       <>
-        <AppPageHeader icon={NotebookPen} title="Nota" back={{ to: "/app/notes", label: "Volver a Notas" }} />
+        <AppPageHeader icon={NotebookPen} title="Nota" back={fromToday ? { to: "/app/today", label: "Volver a Hoy" } : { to: "/app/notes", label: "Volver a Notas" }} />
         <AppPageBody>
           <CollectionEmpty
             icon={NotebookPen}
@@ -157,7 +162,7 @@ export const NoteEditorPage = () => {
   return (
     <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
       <AppHeader
-        back={{ to: "/app/notes", label: "Volver a Notas" }}
+        back={fromToday ? { to: "/app/today", label: "Volver a Hoy" } : { to: "/app/notes", label: "Volver a Notas" }}
         action={
           <Button variant="outline" className="gap-1.5 max-md:min-h-11 max-[374px]:size-11 max-[374px]:px-0" onClick={() => setVersionsSheetOpen(true)}>
             <History aria-hidden="true" />
@@ -320,6 +325,14 @@ export const NoteEditorPage = () => {
             key={note._id}
             noteId={note._id}
             initialBody={note.body}
+            guidance={(note.prompt || source || replies?.length) ? (
+              <aside className="mx-4 mt-5 space-y-2 rounded-xl bg-muted/60 p-4 text-sm wrap-anywhere sm:mx-8">
+                {note.prompt && <p className="font-serif text-base leading-relaxed whitespace-pre-line">{note.prompt}</p>}
+                {note.revisit && <p>Para volver a leer el {formatDay(note.revisit)}</p>}
+                {source && <Link className="block underline" to={`/app/notes/${source._id}`}>Nota original · {source.title || "Sin título"}</Link>}
+                {replies?.map(reply => <Link key={reply.id} className="block underline" to={`/app/notes/${reply.id}`}>Reflexión · {reply.title || "Sin título"}</Link>)}
+              </aside>
+            ) : null}
             onSave={handleBodySave}
           />
         </Suspense>

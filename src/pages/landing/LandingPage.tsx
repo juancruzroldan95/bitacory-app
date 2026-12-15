@@ -67,7 +67,7 @@ export const LandingPage = () => {
   const location = useLocation();
   const [activeTab, setActiveTab] = useState<ShowcaseTab>("goals");
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
-  const ctaLink = isAuthenticated ? "/app/notes" : "/auth/login";
+  const ctaLink = isAuthenticated ? "/app/today" : "/auth/login";
 
   const toggleFaq = (index: number) => {
     setOpenFaqIndex(openFaqIndex === index ? null : index);

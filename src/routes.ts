@@ -13,6 +13,7 @@ export default [
   ]),
   route("app", "layouts/AppLayout.tsx", [
     index("pages/app/AppIndex.tsx"),
+    route("today", "pages/app/TodayPage.tsx"),
     route("notes", "pages/app/notes/NotesPage.tsx"),
     route("notes/:noteId", "pages/app/notes/NoteEditorPage.tsx"),
     route("chat", "pages/app/chat/SessionsPage.tsx"),

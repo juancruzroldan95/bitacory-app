@@ -7,6 +7,7 @@ import { CollectionEmpty, CollectionGrid, CollectionLoading, CollectionSearch } 
 import { THERAPEUTIC_TAGS } from "@/constants";
 import { Button } from "@/components/ui/button";
 import { useNotes } from "@/hooks/useNotes";
+import { Templates } from "@/components/journal/Templates";
 import { NoteCard } from "@/components/notes/NoteCard";
 import {
   DropdownMenu,
@@ -47,11 +48,12 @@ export const NotesPage = () => {
   const [renameTitle, setRenameTitle] = useState("");
   const [noteToDelete, setNoteToDelete] = useState<{ id: Id<"notes">; title: string } | null>(null);
 
-  const handleCreate = async () => {
+  const [choosing, setChoosing] = useState(false);
+  const handleCreate = async (data: { title: string; prompt?: string; revisit?: string }) => {
     if (isCreating) return;
     setIsCreating(true);
     try {
-      const noteId = await createNote({ title: "Nueva reflexión", body: "" });
+      const noteId = await createNote({ ...data, body: "" });
       navigate(`/app/notes/${noteId}`);
     } catch {
       toast.error("No se pudo crear la nota");
@@ -134,13 +136,14 @@ export const NotesPage = () => {
         title="Notas"
         description="Tu espacio para escribir, ordenar ideas y volver a tus reflexiones."
         action={
-          <Button onClick={handleCreate} disabled={isCreating} className="gap-1.5 shadow-xs max-md:min-h-11">
+          <Button onClick={() => setChoosing(true)} disabled={isCreating} className="gap-1.5 shadow-xs max-md:min-h-11">
             <Plus aria-hidden="true" />
             Nueva nota
           </Button>
         }
       />
 
+      {choosing && <Templates busy={isCreating} close={() => setChoosing(false)} create={handleCreate} />}
       <AppPageBody>
         <section aria-labelledby="notes-collection" className="space-y-4">
           <h2 id="notes-collection" className="sr-only">Tus notas</h2>
@@ -195,7 +198,7 @@ export const NotesPage = () => {
                   Limpiar filtros
                 </Button>
               ) : (
-                <Button onClick={handleCreate} disabled={isCreating}><Plus aria-hidden="true" />Crear mi primera nota</Button>
+                <Button onClick={() => setChoosing(true)} disabled={isCreating}><Plus aria-hidden="true" />Crear mi primera nota</Button>
               )}
             />
           ) : (

@@ -13,7 +13,7 @@ export const meta = () => publicMeta(
 
 export const BlogIndexPage = () => {
   const { isAuthenticated } = useAuth();
-  const ctaLink = isAuthenticated ? "/app/notes" : "/auth/login";
+  const ctaLink = isAuthenticated ? "/app/today" : "/auth/login";
   const featuredPost = BLOG_POSTS[0];
   const regularPosts = BLOG_POSTS.slice(1);
 

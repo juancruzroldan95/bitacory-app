@@ -13,7 +13,7 @@ const GuestGuard = ({ children }: { children: React.ReactNode }) => {
   }
 
   if (isAuthenticated) {
-    return <Navigate to="/app/notes" replace />;
+    return <Navigate to="/app/today" replace />;
   }
 
   return <>{children}</>;

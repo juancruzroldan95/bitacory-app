@@ -15,10 +15,12 @@ import type * as functions_crons from "../functions/crons.js";
 import type * as functions_goals from "../functions/goals.js";
 import type * as functions_messages from "../functions/messages.js";
 import type * as functions_noteVersions from "../functions/noteVersions.js";
+import type * as functions_journal from "../functions/journal.js";
 import type * as functions_notes from "../functions/notes.js";
 import type * as functions_profiles from "../functions/profiles.js";
 import type * as functions_sessions from "../functions/sessions.js";
 import type * as http from "../http.js";
+import type * as journalContent from "../journalContent.js";
 import type * as router from "../router.js";
 
 import type {
@@ -35,10 +37,12 @@ declare const fullApi: ApiFromModules<{
   "functions/goals": typeof functions_goals;
   "functions/messages": typeof functions_messages;
   "functions/noteVersions": typeof functions_noteVersions;
+  "functions/journal": typeof functions_journal;
   "functions/notes": typeof functions_notes;
   "functions/profiles": typeof functions_profiles;
   "functions/sessions": typeof functions_sessions;
   http: typeof http;
+  journalContent: typeof journalContent;
   router: typeof router;
 }>;
 

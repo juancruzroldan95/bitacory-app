@@ -2,8 +2,26 @@ import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 import { authTables } from "@convex-dev/auth/server";
 
+export const journalFields = {
+  prompt: v.optional(v.string()),
+  journey: v.optional(v.string()),
+  step: v.optional(v.number()),
+  revisit: v.optional(v.string()),
+  source: v.optional(v.id("notes")),
+  writtenAt: v.optional(v.number()),
+  automatic: v.optional(v.boolean()),
+};
+
 const applicationTables = {
+  checkIns: defineTable({
+    userId: v.id("users"),
+    day: v.string(),
+    mood: v.number(),
+    factors: v.array(v.string()),
+    comment: v.string(),
+  }).index("by_user_day", ["userId","day"]),
   notes: defineTable({
+    ...journalFields,
     userId: v.id("users"),
     title: v.string(),
     body: v.string(),
@@ -17,6 +35,8 @@ const applicationTables = {
     })),
   })
     .index("by_user", ["userId"])
+    .index("by_journey", ["userId", "journey", "step"])
+    .index("by_source", ["userId", "source"])
     .index("by_user_updatedAt", ["userId", "updatedAt"])
     .index("by_user_goalId", ["userId", "goalId"])
     .searchIndex("search_notes", {
