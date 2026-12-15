@@ -1,6 +1,6 @@
 import { useParams, Link } from "react-router";
 import { BLOG_POSTS } from "@/data/blogPosts";
-import { articlePath } from "@/data/site";
+import { spaceLink, articlePath } from "@/data/site";
 import { publicMeta } from "@/utils/publicMeta";
 import { ArrowLeft, Clock, Calendar, CheckCircle2, ArrowRight, Target, Sparkles } from "lucide-react";
 import useAuth from "@/hooks/useAuth";
@@ -15,7 +15,7 @@ export function meta({ params }: { params: { slug?: string } }) {
 export const BlogPostPage = () => {
   const { slug } = useParams<{ slug: string }>();
   const { isAuthenticated } = useAuth();
-  const ctaLink = isAuthenticated ? "/app/today" : "/auth/login";
+  const ctaLink = isAuthenticated ? spaceLink.to : "/auth/login";
 
   const post = BLOG_POSTS.find((p) => p.slug === slug);
 
@@ -168,7 +168,7 @@ export const BlogPostPage = () => {
           reloadDocument
           className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-primary text-primary-foreground font-medium text-sm hover:bg-primary/90 transition-all shadow-xs"
         >
-          <span>{isAuthenticated ? "Ir a notas" : "Probar Bitacory gratis"}</span>
+          <span>{isAuthenticated ? spaceLink.label : "Probar Bitacory gratis"}</span>
           <ArrowRight className="h-4 w-4" />
         </Link>
       </footer>

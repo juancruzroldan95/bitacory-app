@@ -1,6 +1,7 @@
 import { Link, useNavigate, useLocation } from "react-router";
 import { ShieldCheck, Sparkles } from "lucide-react";
 import { BitacoryLogo } from "@/components/brand/BitacoryLogo";
+import { spaceLink } from "@/data/site";
 import useAuth from "@/hooks/useAuth";
 import { MeasurementPreferences } from "./MeasurementPreferences";
 
@@ -123,11 +124,11 @@ export const Footer = () => {
               {isAuthenticated ? (
                 <li>
                   <Link
-                    to="/app/notes"
+                    to={spaceLink.to}
                     reloadDocument
                     className="text-primary hover:underline transition-colors font-medium"
                   >
-                    Ir a notas →
+                    {spaceLink.label} →
                   </Link>
                 </li>
               ) : (

@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { BLOG_POSTS } from "@/data/blogPosts";
-import { articlePath } from "@/data/site";
+import { spaceLink, articlePath } from "@/data/site";
 import { publicMeta } from "@/utils/publicMeta";
 import { ArrowRight, Clock, Sparkles, Target } from "lucide-react";
 import useAuth from "@/hooks/useAuth";
@@ -13,7 +13,7 @@ export const meta = () => publicMeta(
 
 export const BlogIndexPage = () => {
   const { isAuthenticated } = useAuth();
-  const ctaLink = isAuthenticated ? "/app/today" : "/auth/login";
+  const ctaLink = isAuthenticated ? spaceLink.to : "/auth/login";
   const featuredPost = BLOG_POSTS[0];
   const regularPosts = BLOG_POSTS.slice(1);
 
@@ -139,7 +139,7 @@ export const BlogIndexPage = () => {
             reloadDocument
             className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-primary text-primary-foreground font-medium text-sm hover:bg-primary/90 transition-all"
           >
-            <span>{isAuthenticated ? "Ir a notas" : "Crear mi cuenta gratuita"}</span>
+            <span>{isAuthenticated ? spaceLink.label : "Crear mi cuenta gratuita"}</span>
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>

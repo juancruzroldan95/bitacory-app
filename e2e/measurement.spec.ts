@@ -170,7 +170,12 @@ test("measures the public visit and exactly one confirmed Google login", async (
   await page.waitForURL("**/app/today");
   expect(events.map(({ name }) => name)).toEqual(["page_view", "login"]);
   await page.goto("/");
-  await expect(page.getByRole("link", { name: "Ir a mi espacio" }).first()).toBeVisible();
+  const space = page.locator("header").getByRole("link", { name: "Ir a mi espacio" });
+  await expect(space).toHaveAttribute("href", "/app/today");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Abrir menú" }).click();
+  await space.click();
+  await page.waitForURL("**/app/today");
 });
 
 test("a cancelled login sends no conversion", async ({ baseURL, context, page }) => {

@@ -3,6 +3,7 @@ import { Link, useNavigate, useLocation } from "react-router";
 import { Sun, Moon, Menu, X, ArrowRight } from "lucide-react";
 import { BitacoryLogo } from "@/components/brand/BitacoryLogo";
 import { useTheme } from "@/hooks/useTheme";
+import { spaceLink } from "@/data/site";
 import useAuth from "@/hooks/useAuth";
 
 export const Header = () => {
@@ -119,11 +120,11 @@ export const Header = () => {
           {/* Primary Action Button */}
           {isAuthenticated ? (
             <Link
-              to="/app/notes"
+              to={spaceLink.to}
               reloadDocument
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-all duration-200 active:scale-[0.98] shadow-xs cursor-pointer"
             >
-              <span>Ir a notas</span>
+              <span>{spaceLink.label}</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           ) : (
@@ -199,11 +200,11 @@ export const Header = () => {
           <div className="pt-2 border-t border-border/40 flex flex-col gap-2.5">
             {isAuthenticated ? (
               <Link
-                to="/app/notes"
+                to={spaceLink.to}
                 reloadDocument
                 className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-medium"
               >
-                <span>Ir a notas</span>
+                <span>{spaceLink.label}</span>
                 <ArrowRight className="h-4 w-4" />
               </Link>
             ) : (
