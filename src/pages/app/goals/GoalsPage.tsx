@@ -344,7 +344,7 @@ export function GoalsPage() {
           <AlertDialogHeader>
             <AlertDialogTitle className="font-heading">¿Eliminar objetivo?</AlertDialogTitle>
             <AlertDialogDescription>
-              Esta acción no se puede deshacer. Se eliminarán los pasos registrados, pero las notas asociadas no se borrarán, solo quedarán desvinculadas.
+              Esta acción no se puede deshacer. Se eliminarán los pasos y el registro del hábito, pero las notas asociadas no se borrarán, solo quedarán desvinculadas.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

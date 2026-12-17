@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { GoalHabit } from "./GoalHabit";
 import { useNavigate } from "react-router";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -46,6 +47,7 @@ export interface GoalItem {
     completedAt?: number;
   }>;
   targetDate?: string;
+  habit?: string;
   createdAt: number;
   updatedAt: number;
 }
@@ -288,6 +290,8 @@ export function GoalCard({
             </Button>
           </form>
         </div>
+
+        <GoalHabit goalId={goal._id} habit={goal.habit} active={goal.status === "in_progress"} />
 
         {/* Footer meta: targetDate & linked notes */}
         <div className="pt-2 border-t border-border/50 flex flex-col gap-2">

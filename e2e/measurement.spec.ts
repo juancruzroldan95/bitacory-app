@@ -8,9 +8,20 @@ function testToken() {
   return `e30.${payload}.fixture`;
 }
 
-async function mockConvex(context: BrowserContext, baseURL: string, cancelled = false) {
+async function mockConvex(context: BrowserContext, baseURL: string, cancelled = false, withHabit = false) {
   const answers: { id: string; day: string; kind: string; prompt: string; updated: number }[] = [];
+  const goal = {
+    _id: "fixture-goal", _creationTime: 1, userId: "fixture-user", title: "Recuperar mis mañanas",
+    status: "in_progress", milestones: [], createdAt: 1, updatedAt: 1, habit: "No abrir redes antes del desayuno",
+  };
+  let recorded: boolean | null = null;
+  const habitValue = () => ({
+    today: recorded, current: { done: recorded === true ? 1 : 0, total: recorded === null ? 0 : 1 },
+    review: { start: "2026-12-07", end: "2026-12-13", done: 4, total: 6,
+      question: "¿Qué fue distinto los días en que lo hiciste?", noteId: null },
+  });
   await context.routeWebSocket("wss://bitacory-test.convex.cloud/**", (socket) => {
+    let habitQuery: number | undefined;
     let answerQuery: number | undefined;
     let version = { querySet: 0, identity: 0, ts: timestamp };
 
@@ -23,11 +34,20 @@ async function mockConvex(context: BrowserContext, baseURL: string, cancelled = 
                 .filter((query: { type: string }) => query.type === "Add")
                 .map(({ queryId, udfPath }: { queryId: number; udfPath: string }) => {
                   if (udfPath.endsWith(":answers")) answerQuery = queryId;
+                  if (udfPath === "functions/habits:overview") habitQuery = queryId;
                   return {
                     type: "QueryUpdated",
                     queryId,
                     value:
-                      udfPath === "functions/mcp:status"
+                      withHabit && udfPath === "functions/goals:list" ? [goal]
+                        : withHabit && udfPath === "functions/goals:get" ? goal
+                        : withHabit && udfPath === "functions/habits:overview" ? habitValue()
+                        : withHabit && udfPath === "functions/notes:get" ? {
+                          _id: "fixture-review", _creationTime: 1, userId: "fixture-user", goalId: goal._id,
+                          title: "Revisión semanal · No abrir redes antes del desayuno", body: "Lo hice 4 de los 6 días que registré.",
+                          updatedAt: 1,
+                        }
+                        : udfPath === "functions/mcp:status"
                         ? { endpoint: null, expiresAt: null }
                         : udfPath.endsWith(":answers") || udfPath.endsWith(":history")
                           ? { page: udfPath.endsWith(":answers") ? answers : [], isDone: true, continueCursor: "" }
@@ -80,6 +100,23 @@ async function mockConvex(context: BrowserContext, baseURL: string, cancelled = 
             ],
           }),
         );
+        version = endVersion;
+      }
+      if (message.type === "Mutation" && withHabit && message.udfPath.startsWith("functions/habits:")) {
+        const marking = message.udfPath.endsWith(":recordToday");
+        if (marking) recorded = message.args[0].done;
+        const ts = Buffer.from(new BigUint64Array([BigInt(message.requestId + 1)]).buffer).toString("base64");
+        socket.send(JSON.stringify({
+          type: "MutationResponse", requestId: message.requestId, success: true,
+          result: marking ? null : "fixture-review", ts, logLines: [],
+        }));
+        const endVersion = { ...version, ts };
+        socket.send(JSON.stringify({
+          type: "Transition", startVersion: version, endVersion,
+          modifications: marking ? [{
+            type: "QueryUpdated", queryId: habitQuery, value: habitValue(), logLines: [], journal: null,
+          }] : [],
+        }));
         version = endVersion;
       }
       if (message.type === "Action" && message.udfPath === "auth:signIn") {
@@ -322,4 +359,24 @@ test("journal disclosures, motion settings and help work in both navigation layo
     await expect(dialog).toHaveCount(0);
     await sun.click();
   }
+});
+
+test("Objetivos lets you mark a daily habit and turn its weekly review into a note", async ({ context, page, baseURL }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockConvex(context, baseURL!, false, true);
+  await page.goto("/auth/login");
+  await page.getByRole("button", { name: "Continuar con Google" }).click();
+  await page.waitForURL("**/app/today");
+  await page.goto("/app/goals");
+  const habit = page.getByRole("region", { name: "Hábito del objetivo" });
+  await expect(habit.getByText("No abrir redes antes del desayuno")).toBeVisible();
+  const yes = habit.getByRole("button", { name: "Lo hice", exact: true });
+  const no = habit.getByRole("button", { name: "No lo hice", exact: true });
+  await yes.click();
+  await expect(yes).toHaveAttribute("aria-pressed", "true");
+  await no.click();
+  await expect(no).toHaveAttribute("aria-pressed", "true");
+  await expect(habit.getByText("Lo hiciste 4 de 6 días registrados.")).toBeVisible();
+  await habit.getByRole("button", { name: "Guardar como nota" }).click();
+  await page.waitForURL("**/app/notes/fixture-review");
 });
