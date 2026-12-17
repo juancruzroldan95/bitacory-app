@@ -1,5 +1,6 @@
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
+import { internal } from "../_generated/api";
 import { v } from "convex/values";
 import { mutation, query, internalQuery, action } from "../_generated/server";
 import { getAuthUserId } from "@convex-dev/auth/server";
@@ -23,6 +24,7 @@ const goalFields = {
   status: v.union(v.literal("in_progress"), v.literal("completed"), v.literal("paused")),
   milestones: v.array(milestoneField),
   targetDate: v.optional(v.string()),
+  habit: v.optional(v.string()),
   createdAt: v.number(),
   updatedAt: v.number(),
 };
@@ -284,6 +286,7 @@ export const remove = mutation({
     }
 
     await ctx.db.delete(goalId);
+    if (goal.habit) await ctx.scheduler.runAfter(0, internal.functions.habits.clearGoalWeeks, { goalId });
     return null;
   },
 });

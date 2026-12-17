@@ -85,6 +85,13 @@ const applicationTables = {
     ),
   }).index("by_user", ["userId"]),
 
+  habitWeeks: defineTable({
+    goalId: v.id("goals"),
+    week: v.string(),
+    days: v.array(v.object({ day: v.string(), done: v.boolean() })),
+    reviewNoteId: v.optional(v.id("notes")),
+  }).index("by_goalId_week", ["goalId", "week"]),
+
   goals: defineTable({
     userId: v.id("users"),
     title: v.string(),
@@ -100,6 +107,7 @@ const applicationTables = {
       })
     ),
     targetDate: v.optional(v.string()),
+    habit: v.optional(v.string()),
     createdAt: v.number(),
     updatedAt: v.number(),
   })
